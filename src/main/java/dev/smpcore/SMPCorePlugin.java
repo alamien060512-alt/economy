@@ -2,6 +2,7 @@ package dev.smpcore;
 
 import dev.smpcore.afk.AfkFeature;
 import dev.smpcore.bounty.BountyFeature;
+import dev.smpcore.combat.CombatFeature;
 import dev.smpcore.config.ConfigManager;
 import dev.smpcore.crate.CrateFeature;
 import dev.smpcore.database.DatabaseManager;
@@ -9,6 +10,7 @@ import dev.smpcore.economy.DeliveryService;
 import dev.smpcore.economy.EconomyCommands;
 import dev.smpcore.economy.EconomyService;
 import dev.smpcore.economy.PriceService;
+import dev.smpcore.hud.HudFeature;
 import dev.smpcore.item.lore.LoreModule;
 import dev.smpcore.item.shard.ShardItemFeature;
 import dev.smpcore.item.shard.ShardItems;
@@ -19,18 +21,30 @@ import dev.smpcore.market.SellFeature;
 import dev.smpcore.market.ShopFeature;
 import dev.smpcore.market.ShowcaseFeature;
 import dev.smpcore.menu.MenuManager;
+import dev.smpcore.moderation.ModerationFeature;
+import dev.smpcore.moderation.SusService;
 import dev.smpcore.placeholder.PlaceholderBridge;
 import dev.smpcore.placeholder.PlaceholderService;
 import dev.smpcore.player.PlayerDirectory;
 import dev.smpcore.setting.SettingsService;
+import dev.smpcore.settings.SettingsFeature;
 import dev.smpcore.shardshop.ShardShopFeature;
+import dev.smpcore.social.SocialFeature;
 import dev.smpcore.social.SocialService;
+import dev.smpcore.social.StatFeature;
 import dev.smpcore.spawner.SpawnerFeature;
 import dev.smpcore.stats.PlaytimeService;
+import dev.smpcore.team.TeamFeature;
+import dev.smpcore.teleport.HomeFeature;
+import dev.smpcore.teleport.RtpFeature;
+import dev.smpcore.teleport.TeleportService;
+import dev.smpcore.teleport.TpaFeature;
+import dev.smpcore.teleport.WarpFeature;
 import dev.smpcore.util.ActionLock;
 import dev.smpcore.util.Formats;
 import dev.smpcore.util.Tasks;
 import dev.smpcore.util.Text;
+import dev.smpcore.utility.UtilityFeature;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -67,6 +81,11 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
     private AfkFeature afk;
     private CrateFeature crates;
     private ShardItems shardItems;
+    private TeleportService teleports;
+    private SusService sus;
+    private CombatFeature combat;
+    private TeamFeature teams;
+    private HudFeature hud;
 
     @Override
     public void onEnable() {
@@ -100,6 +119,8 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
         delivery = new DeliveryService(this);
         sales = new SaleService(this);
         menus = new MenuManager(this);
+        sus = new SusService(this);
+        teleports = new TeleportService(this);
 
         players.start();
         players.onReady(player -> {
@@ -160,7 +181,13 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
         afk = new AfkFeature(this);
         crates = new CrateFeature(this);
         shardItems = new ShardItems(this);
+        combat = new CombatFeature(this);
+        teams = new TeamFeature(this);
+        hud = new HudFeature(this);
         return List.of(
+                // Teams and the combat tag come first: other modules ask about them.
+                teams,
+                combat,
                 economyCommands::enable,
                 playtime,
                 new LoreModule(this),
@@ -174,7 +201,17 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
                 afk,
                 new ShardItemFeature(this),
                 crates,
-                new ShardShopFeature(this));
+                new ShardShopFeature(this),
+                new HomeFeature(this),
+                new RtpFeature(this),
+                new WarpFeature(this),
+                new TpaFeature(this),
+                new UtilityFeature(this),
+                new ModerationFeature(this),
+                new SocialFeature(this),
+                new StatFeature(this),
+                new SettingsFeature(this),
+                hud);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -258,6 +295,26 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
 
     public CrateFeature crates() {
         return crates;
+    }
+
+    public TeleportService teleports() {
+        return teleports;
+    }
+
+    public SusService sus() {
+        return sus;
+    }
+
+    public CombatFeature combat() {
+        return combat;
+    }
+
+    public TeamFeature teams() {
+        return teams;
+    }
+
+    public HudFeature hud() {
+        return hud;
     }
 
     public ShardItems shardItems() {

@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Follows, friendships (mutual follows) and ignore lists of online players. */
 public final class SocialService {
 
-    private record Relations(Set<UUID> following, Set<UUID> followers, Set<UUID> ignored) {
+    private record Relations(Set<UUID> following, Set<UUID> followers, Set<UUID> ignored, Set<UUID> autoAccept) {
     }
 
     private final Server server;
@@ -39,7 +39,8 @@ public final class SocialService {
         database.transaction(connection -> new Relations(
                 uuids(connection, "SELECT target_uuid FROM follows WHERE follower_uuid = ?", id),
                 uuids(connection, "SELECT follower_uuid FROM follows WHERE target_uuid = ?", id),
-                uuids(connection, "SELECT ignored_uuid FROM ignores WHERE blocker_uuid = ?", id)),
+                uuids(connection, "SELECT ignored_uuid FROM ignores WHERE blocker_uuid = ?", id),
+                uuids(connection, "SELECT friend_uuid FROM friend_options WHERE owner_uuid = ? AND auto_accept_tpa = 1", id)),
                 relations -> cache.put(player, relations));
     }
 
@@ -70,6 +71,28 @@ public final class SocialService {
     public Set<UUID> ignored(UUID player) {
         Relations relations = cache.get(player);
         return relations == null ? Set.of() : Set.copyOf(relations.ignored());
+    }
+
+    public Set<UUID> following(UUID player) {
+        Relations relations = cache.get(player);
+        return relations == null ? Set.of() : Set.copyOf(relations.following());
+    }
+
+    /** Whether {@code owner} accepts this friend's teleport requests without asking. */
+    public boolean autoAccepts(UUID owner, UUID friend) {
+        Relations relations = cache.get(owner);
+        return relations != null && relations.autoAccept().contains(friend) && isFriend(owner, friend);
+    }
+
+    public void setAutoAccept(UUID owner, UUID friend, boolean accept) {
+        Relations own = cache.get(owner);
+        if (own != null) {
+            toggle(own.autoAccept(), friend, accept);
+        }
+        database.update("""
+                INSERT INTO friend_options (owner_uuid, friend_uuid, auto_accept_tpa) VALUES (?, ?, ?)
+                ON CONFLICT(owner_uuid, friend_uuid) DO UPDATE SET auto_accept_tpa = excluded.auto_accept_tpa""",
+                owner.toString(), friend.toString(), accept ? 1 : 0);
     }
 
     public void setFollowing(UUID follower, UUID target, boolean following) {

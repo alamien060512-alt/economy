@@ -125,6 +125,8 @@ reports:
   suspicion-per-report: 5
 
 anticheat:
+  # Suspicion added per flag from GrimAC, Vulcan or Matrix.
+  external-flag-weight: 3
   max-reach: 3.5
   max-cps: 20
   xray:
