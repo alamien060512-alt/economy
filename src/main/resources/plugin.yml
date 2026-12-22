@@ -1,0 +1,326 @@
+name: SMPCore
+version: '${version}'
+description: '${description}'
+main: dev.smpcore.SMPCorePlugin
+api-version: '26.3'
+load: POSTWORLD
+softdepend: [PlaceholderAPI, packetevents, GrimAC, Vulcan, Matrix]
+
+libraries:
+  - 'com.zaxxer:HikariCP:${hikariVersion}'
+  - 'org.xerial:sqlite-jdbc:${sqliteVersion}'
+
+commands:
+  bal:
+    description: 'Check a money balance'
+    usage: '/bal [player]'
+    permission: core.economy
+    aliases: [balance]
+  baltop:
+    description: 'Richest players'
+    usage: '/baltop [page]'
+    permission: core.economy
+  pay:
+    description: 'Send money'
+    usage: '/pay <player> <amount>'
+    permission: core.economy
+  eco:
+    description: 'Manage balances'
+    usage: '/eco <give|take|set> <player> <amount>'
+    permission: core.eco.admin
+  playtime:
+    description: 'Check playtime'
+    usage: '/playtime [player]'
+    permission: core.economy
+  playtimetop:
+    description: 'Playtime leaderboard'
+    usage: '/playtimetop [page]'
+    permission: core.economy
+    aliases: [pttop]
+  shards:
+    description: 'Check shard balance'
+    usage: '/shards'
+    permission: core.economy
+  shardadmin:
+    description: 'Manage shards and shard items'
+    usage: '/shardadmin <give|take|set|giveitem> <player> <value>'
+    permission: core.shard.admin
+  shop:
+    description: 'Server shop (buy only)'
+    usage: '/shop'
+    permission: core.market
+  sell:
+    description: 'Sell items'
+    usage: '/sell'
+    permission: core.market
+  ah:
+    description: 'Auction house'
+    usage: '/ah [sell <price>]'
+    permission: core.market
+  order:
+    description: 'Buy orders'
+    usage: '/order [create <material> <amount> <price>]'
+    permission: core.market
+  worth:
+    description: 'Check sell value'
+    usage: '/worth [material]'
+    permission: core.market
+  share:
+    description: 'Show off an item or the shop'
+    usage: '/share [hand|shop]'
+    permission: core.market
+  bounty:
+    description: 'Bounty board'
+    usage: '/bounty [add|set|check] [player] [amount]'
+    permission: core.bounty
+  bountyadmin:
+    description: 'Manage bounties'
+    usage: '/bountyadmin clear <player>'
+    permission: core.bounty.admin
+  spawner:
+    description: 'Give typed spawners'
+    usage: '/spawner give <player> <type> [amount]'
+    permission: core.spawner.admin
+  setafkzone:
+    description: 'Define the AFK zone'
+    usage: '/setafkzone <pos1|pos2|spawn>'
+    permission: core.afkzone.admin
+  crate:
+    description: 'Open virtual crates'
+    usage: '/crate [name]'
+    permission: core.crate
+  crateadmin:
+    description: 'Manage crates and keys'
+    usage: '/crateadmin <givekey|takekey|keys|setblock|removeblock>'
+    permission: core.crate.admin
+  keyall:
+    description: 'Give everyone a key'
+    usage: '/keyall <crate> [amount]'
+    permission: core.crate.keyall
+  shardshop:
+    description: 'Shard shop'
+    usage: '/shardshop'
+    permission: core.crate
+    aliases: [sshop]
+  home:
+    description: 'Home menu'
+    usage: '/home [slot|name]'
+    permission: core.teleport
+  sethome:
+    description: 'Set a home'
+    usage: '/sethome [slot|name]'
+    permission: core.teleport
+  delhome:
+    description: 'Delete a home'
+    usage: '/delhome <slot|name>'
+    permission: core.teleport
+  rtp:
+    description: 'Random teleport'
+    usage: '/rtp [overworld|nether|end]'
+    permission: core.teleport
+  rtpq:
+    description: 'Random teleport duel queue'
+    usage: '/rtpq'
+    permission: core.teleport
+  warp:
+    description: 'Server warps'
+    usage: '/warp [name]'
+    permission: core.teleport
+  setwarp:
+    description: 'Create a warp'
+    usage: '/setwarp <name>'
+    permission: core.warp.admin
+  delwarp:
+    description: 'Delete a warp'
+    usage: '/delwarp <name>'
+    permission: core.warp.admin
+  spawn:
+    description: 'Go to spawn'
+    usage: '/spawn'
+    permission: core.teleport
+  setspawn:
+    description: 'Set the spawn point'
+    usage: '/setspawn'
+    permission: core.spawn.admin
+  afk:
+    description: 'Go to the AFK zone'
+    usage: '/afk'
+    permission: core.teleport
+  tpa:
+    description: 'Request to teleport to a player'
+    usage: '/tpa <player>'
+    permission: core.teleport
+  tpahere:
+    description: 'Request a player teleport to you'
+    usage: '/tpahere <player>'
+    permission: core.teleport
+  tpaccept:
+    description: 'Accept a teleport request'
+    usage: '/tpaccept [player]'
+    permission: core.teleport
+  tpdeny:
+    description: 'Deny a teleport request'
+    usage: '/tpdeny [player]'
+    permission: core.teleport
+  tpauto:
+    description: 'Toggle teleport auto-accept'
+    usage: '/tpauto'
+    permission: core.teleport
+  team:
+    description: 'Teams'
+    usage: '/team [subcommand]'
+    permission: core.team
+  tc:
+    description: 'Team chat'
+    usage: '/tc <message>'
+    permission: core.team
+  nightvision:
+    description: 'Toggle night vision'
+    usage: '/nightvision'
+    permission: core.utility
+    aliases: [nv]
+  ping:
+    description: 'Check latency'
+    usage: '/ping [player]'
+    permission: core.utility
+  report:
+    description: 'Report a player'
+    usage: '/report <player> [reason]'
+    permission: core.report
+  sus:
+    description: 'Suspicious players'
+    usage: '/sus [player]'
+    permission: core.sus.staff
+  follow:
+    description: 'Follow a player'
+    usage: '/follow <player>'
+    permission: core.social
+  unfollow:
+    description: 'Unfollow a player'
+    usage: '/unfollow <player>'
+    permission: core.social
+  friends:
+    description: 'List friends'
+    usage: '/friends'
+    permission: core.social
+  msg:
+    description: 'Private message'
+    usage: '/msg <player> <message>'
+    permission: core.social
+  r:
+    description: 'Reply to a message'
+    usage: '/r <message>'
+    permission: core.social
+  ignore:
+    description: 'Ignore or unignore a player'
+    usage: '/ignore <player>'
+    permission: core.social
+  ignorelist:
+    description: 'List ignored players'
+    usage: '/ignorelist'
+    permission: core.social
+  stat:
+    description: 'Player statistics'
+    usage: '/stat [player]'
+    permission: core.social
+  settings:
+    description: 'Your settings'
+    usage: '/settings'
+    permission: core.social
+
+permissions:
+  core.economy:
+    description: 'Balance, pay, playtime and leaderboards'
+    default: true
+  core.market:
+    description: 'Shop, sell, auction house, orders, worth and share'
+    default: true
+  core.bounty:
+    description: 'Bounty board'
+    default: true
+  core.crate:
+    description: 'Crates and shard shop'
+    default: true
+  core.teleport:
+    description: 'Homes, warps, random teleport and teleport requests'
+    default: true
+  core.team:
+    description: 'Teams and team chat'
+    default: true
+  core.utility:
+    description: 'Night vision and ping'
+    default: true
+  core.report:
+    description: 'Report players'
+    default: true
+  core.social:
+    description: 'Friends, messages, ignore, stats and settings'
+    default: true
+  core.eco.admin:
+    description: 'Manage money balances'
+    default: op
+  core.shard.admin:
+    description: 'Manage shards and shard items'
+    default: op
+  core.bounty.admin:
+    description: 'Clear bounties'
+    default: op
+  core.spawner.admin:
+    description: 'Give spawners'
+    default: op
+  core.afkzone.admin:
+    description: 'Define the AFK zone'
+    default: op
+  core.crate.admin:
+    description: 'Manage crates and keys'
+    default: op
+  core.crate.keyall:
+    description: 'Run /keyall'
+    default: op
+  core.warp.admin:
+    description: 'Manage warps'
+    default: op
+  core.spawn.admin:
+    description: 'Set spawn'
+    default: op
+  core.sus.staff:
+    description: 'Anti-cheat alerts and inspection'
+    default: op
+  core.homes.2:
+    description: 'Unlocks 2 home slots'
+    default: true
+  core.homes.3:
+    description: 'Unlocks 3 home slots'
+    default: false
+  core.homes.4:
+    description: 'Unlocks 4 home slots'
+    default: false
+  core.homes.5:
+    description: 'Unlocks 5 home slots'
+    default: false
+  core.homes.6:
+    description: 'Unlocks 6 home slots'
+    default: false
+  core.homes.7:
+    description: 'Unlocks 7 home slots'
+    default: false
+  core.homes.8:
+    description: 'Unlocks 8 home slots'
+    default: false
+  core.homes.9:
+    description: 'Unlocks 9 home slots'
+    default: false
+  core.admin:
+    description: 'All administrative permissions'
+    default: op
+    children:
+      core.eco.admin: true
+      core.shard.admin: true
+      core.bounty.admin: true
+      core.spawner.admin: true
+      core.afkzone.admin: true
+      core.crate.admin: true
+      core.crate.keyall: true
+      core.warp.admin: true
+      core.spawn.admin: true
+      core.sus.staff: true

@@ -1,0 +1,35 @@
+# Shard shop. All prices are in shards.
+title: '<dark_gray>Shard Shop'
+rows: 6
+
+sections:
+  crate-keys:
+    header: { slot: 4, icon: TRIPWIRE_HOOK, name: '<gold><bold>Virtual Crate Keys' }
+    entries:
+      vote: { slot: 11, crate: vote, price: 30, icon: TRIPWIRE_HOOK, name: '<green>Vote Key' }
+      shard: { slot: 13, crate: shard, price: 100, icon: AMETHYST_SHARD, name: '<light_purple>Shard Key' }
+      mythic: { slot: 15, crate: mythic, price: 300, icon: NETHER_STAR, name: '<gold>Mythic Key' }
+  spawners:
+    header: { slot: 22, icon: SPAWNER, name: '<yellow><bold>Virtual-Drop Spawners' }
+    entries:
+      copper_golem: { slot: 29, type: COPPER_GOLEM, price: 500, icon: COPPER_BLOCK }
+      iron_golem: { slot: 30, type: IRON_GOLEM, price: 1500, icon: IRON_BLOCK }
+      skeleton: { slot: 31, type: SKELETON, price: 800, icon: SKELETON_SKULL }
+      creeper: { slot: 32, type: CREEPER, price: 1000, icon: CREEPER_HEAD }
+      piglin: { slot: 33, type: PIGLIN, price: 2000, icon: PIGLIN_HEAD }
+  gear:
+    header: { slot: 40, icon: NETHERITE_PICKAXE, name: '<light_purple><bold>Timed Shard Gear' }
+    entries:
+      pickaxe: { slot: 47, item: pickaxe, price: 400, icon: NETHERITE_PICKAXE, name: '<light_purple>Shard Pickaxe <gray>(24h)' }
+      shovel: { slot: 48, item: shovel, price: 250, icon: NETHERITE_SHOVEL, name: '<light_purple>Shard Shovel <gray>(24h)' }
+      axe: { slot: 49, item: axe, price: 300, icon: NETHERITE_AXE, name: '<light_purple>Shard Axe <gray>(24h)' }
+      sellaxe: { slot: 50, item: sellaxe, price: 600, icon: GOLDEN_AXE, name: '<gold>Sell Axe <gray>(24h)' }
+      elytra: { slot: 51, item: elytra, price: 500, icon: ELYTRA, name: '<dark_purple>Amethyst Elytra <gray>(5h)' }
+
+# Lifetime of timed shard items, in hours. The clock keeps running while offline.
+item-durations-hours:
+  pickaxe: 24
+  shovel: 24
+  axe: 24
+  sellaxe: 24
+  elytra: 5

@@ -1,0 +1,79 @@
+# Buy-only server shop. Prices come from prices.yml.
+# Items without a positive buy-price are skipped.
+title: '<dark_gray>Server Shop'
+rows: 3
+categories:
+  blocks:
+    display-name: '<green><bold>Blocks'
+    title: '<dark_gray>Shop: Blocks'
+    icon: GRASS_BLOCK
+    slot: 11
+    items:
+      - COBBLESTONE
+      - STONE
+      - DIRT
+      - SAND
+      - GRAVEL
+      - GLASS
+      - OAK_LOG
+      - OBSIDIAN
+      - NETHERRACK
+      - END_STONE
+  ores:
+    display-name: '<aqua><bold>Ores'
+    title: '<dark_gray>Shop: Ores and Minerals'
+    icon: DIAMOND
+    slot: 12
+    items:
+      - COAL
+      - COPPER_INGOT
+      - IRON_INGOT
+      - GOLD_INGOT
+      - GOLD_NUGGET
+      - REDSTONE
+      - LAPIS_LAZULI
+      - DIAMOND
+      - EMERALD
+      - QUARTZ
+  farming:
+    display-name: '<yellow><bold>Farming'
+    title: '<dark_gray>Shop: Farming'
+    icon: WHEAT
+    slot: 13
+    items:
+      - WHEAT
+      - CARROT
+      - POTATO
+      - SUGAR_CANE
+      - PUMPKIN
+      - MELON_SLICE
+      - CACTUS
+      - NETHER_WART
+      - APPLE
+  mob-drops:
+    display-name: '<red><bold>Mob Drops'
+    title: '<dark_gray>Shop: Mob Drops'
+    icon: BONE
+    slot: 14
+    items:
+      - BONE
+      - ARROW
+      - GUNPOWDER
+      - ROTTEN_FLESH
+      - POPPY
+      - ENDER_PEARL
+      - BLAZE_ROD
+      - STRING
+      - SPIDER_EYE
+      - SLIME_BALL
+      - LEATHER
+  misc:
+    display-name: '<light_purple><bold>Misc'
+    title: '<dark_gray>Shop: Misc'
+    icon: TORCH
+    slot: 15
+    items:
+      - TORCH
+      - BONE_MEAL
+      - EXPERIENCE_BOTTLE
+      - GOLDEN_APPLE

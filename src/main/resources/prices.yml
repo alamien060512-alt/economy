@@ -1,0 +1,55 @@
+# Server prices per single item. Use -1 to disable buying or selling.
+# Keep every sell-price below its buy-price, otherwise players can print money.
+prices:
+  # Blocks
+  COBBLESTONE: { buy-price: 4, sell-price: 0.5 }
+  STONE: { buy-price: 6, sell-price: 1 }
+  DIRT: { buy-price: 3, sell-price: 0.25 }
+  SAND: { buy-price: 6, sell-price: 1 }
+  GRAVEL: { buy-price: 6, sell-price: 1 }
+  GLASS: { buy-price: 10, sell-price: 2 }
+  OAK_LOG: { buy-price: 20, sell-price: 4 }
+  OBSIDIAN: { buy-price: 150, sell-price: 20 }
+  NETHERRACK: { buy-price: 3, sell-price: 0.25 }
+  END_STONE: { buy-price: 12, sell-price: 2 }
+  # Ores and minerals
+  COAL: { buy-price: 25, sell-price: 5 }
+  COPPER_INGOT: { buy-price: 20, sell-price: 4 }
+  OXIDIZED_COPPER: { buy-price: -1, sell-price: 36 }
+  IRON_INGOT: { buy-price: 60, sell-price: 12 }
+  GOLD_INGOT: { buy-price: 90, sell-price: 18 }
+  GOLD_NUGGET: { buy-price: 10, sell-price: 2 }
+  REDSTONE: { buy-price: 15, sell-price: 3 }
+  LAPIS_LAZULI: { buy-price: 20, sell-price: 4 }
+  DIAMOND: { buy-price: 600, sell-price: 120 }
+  EMERALD: { buy-price: 400, sell-price: 80 }
+  QUARTZ: { buy-price: 20, sell-price: 4 }
+  ANCIENT_DEBRIS: { buy-price: -1, sell-price: 500 }
+  NETHERITE_INGOT: { buy-price: -1, sell-price: 2500 }
+  # Farming
+  WHEAT: { buy-price: 12, sell-price: 2 }
+  CARROT: { buy-price: 10, sell-price: 2 }
+  POTATO: { buy-price: 10, sell-price: 2 }
+  SUGAR_CANE: { buy-price: 10, sell-price: 2 }
+  PUMPKIN: { buy-price: 20, sell-price: 4 }
+  MELON_SLICE: { buy-price: 6, sell-price: 1 }
+  CACTUS: { buy-price: 12, sell-price: 2 }
+  NETHER_WART: { buy-price: 20, sell-price: 4 }
+  APPLE: { buy-price: 20, sell-price: 3 }
+  # Mob drops
+  BONE: { buy-price: 15, sell-price: 3 }
+  ARROW: { buy-price: 8, sell-price: 1.5 }
+  GUNPOWDER: { buy-price: 30, sell-price: 6 }
+  ROTTEN_FLESH: { buy-price: 6, sell-price: 1 }
+  POPPY: { buy-price: 6, sell-price: 1 }
+  ENDER_PEARL: { buy-price: 120, sell-price: 25 }
+  BLAZE_ROD: { buy-price: 100, sell-price: 20 }
+  STRING: { buy-price: 12, sell-price: 2.5 }
+  SPIDER_EYE: { buy-price: 14, sell-price: 3 }
+  SLIME_BALL: { buy-price: 40, sell-price: 8 }
+  LEATHER: { buy-price: 25, sell-price: 5 }
+  # Misc
+  TORCH: { buy-price: 5, sell-price: 0.5 }
+  BONE_MEAL: { buy-price: 8, sell-price: 1 }
+  EXPERIENCE_BOTTLE: { buy-price: 100, sell-price: -1 }
+  GOLDEN_APPLE: { buy-price: 1000, sell-price: -1 }

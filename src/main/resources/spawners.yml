@@ -1,0 +1,46 @@
+# Virtual-drop spawners. No entities are ever spawned.
+settings:
+  # Seconds between loot generations.
+  interval-seconds: 10
+  # Largest stack a single spawner block can hold.
+  max-stack: 128
+  # Storage capacity per stacked spawner (16x stack = 16 times this).
+  max-items-per-spawner: 1728
+  # How many spawners one non-sneaking break removes at most.
+  break-batch: 64
+  # Most item stacks dropped on the ground at once. Extra loot stays stored or goes to the claim box.
+  max-ground-stacks: 256
+  # If true, spawners in unloaded chunks produce nothing.
+  require-loaded-chunk: false
+  hologram:
+    height: 1.35
+    format: '<gold><bold><count>x <yellow><name> <dark_gray>| <green><items> Items'
+
+# Each loot entry rolls once per spawner in the stack, every interval.
+types:
+  COPPER_GOLEM:
+    display-name: 'Copper Golem Spawner'
+    loot:
+      - { material: COPPER_INGOT, min: 1, max: 2, chance: 0.80 }
+      - { material: OXIDIZED_COPPER, min: 1, max: 1, chance: 0.03 }
+      - { material: POPPY, min: 1, max: 1, chance: 0.05 }
+  IRON_GOLEM:
+    display-name: 'Iron Golem Spawner'
+    loot:
+      - { material: IRON_INGOT, min: 1, max: 1, chance: 0.50 }
+      - { material: POPPY, min: 1, max: 1, chance: 0.15 }
+  SKELETON:
+    display-name: 'Skeleton Spawner'
+    loot:
+      - { material: BONE, min: 1, max: 2, chance: 0.60 }
+      - { material: ARROW, min: 1, max: 2, chance: 0.60 }
+  CREEPER:
+    display-name: 'Creeper Spawner'
+    loot:
+      - { material: GUNPOWDER, min: 1, max: 2, chance: 0.60 }
+  PIGLIN:
+    display-name: 'Piglin Spawner'
+    loot:
+      - { material: GOLD_INGOT, min: 1, max: 1, chance: 0.25 }
+      - { material: GOLD_NUGGET, min: 1, max: 4, chance: 0.60 }
+      - { material: ROTTEN_FLESH, min: 1, max: 2, chance: 0.50 }
