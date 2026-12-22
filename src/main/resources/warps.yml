@@ -1,0 +1,15 @@
+# Server warps. Warps made with /setwarp are stored in SQLite;
+# the ones listed here are read-only extras. Example:
+#
+# warps:
+#   market:
+#     world: world
+#     x: 100.5
+#     y: 64.0
+#     z: -20.5
+#     yaw: 90.0
+#     pitch: 0.0
+#     icon: EMERALD
+#     display-name: '<green>Market'
+gui-title: '<dark_gray>Server Warps'
+warps: {}

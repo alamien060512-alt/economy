@@ -1,0 +1,134 @@
+# SMPCore main configuration.
+# Money values are in whole dollars and may use up to two decimals.
+
+database:
+  file: data.db
+  pool-size: 4
+
+economy:
+  starting-balance: 500.0
+  starting-shards: 0
+  currency-symbol: "$"
+  min-pay: 1.0
+  max-balance: 1000000000000.0
+
+placeholders:
+  leaderboard-refresh-seconds: 30
+
+leaderboards:
+  entries-per-page: 10
+
+playtime:
+  autosave-seconds: 60
+
+shards:
+  afk-zone-interval-seconds: 60
+  normal-interval-seconds: 600
+  amount: 1
+
+# Set in game with /setafkzone pos1, pos2 and spawn.
+afk-zone:
+  pos1: null
+  pos2: null
+  spawn: null
+
+# Set in game with /setspawn.
+spawn: null
+
+teleport:
+  warmup-seconds:
+    home: 3
+    spawn: 3
+    warp: 3
+    afk: 3
+    tpa: 3
+    team-home: 5
+    rtp: 3
+  cancel-on-move: true
+  cancel-on-damage: true
+  tpa-expiry-seconds: 60
+
+homes:
+  default-slots: 2
+  max-slots: 9
+  max-name-length: 16
+
+rtp:
+  cooldown-seconds: 60
+  max-attempts: 24
+  unsafe-blocks: [LAVA, WATER, MAGMA_BLOCK, CACTUS, FIRE, SOUL_FIRE, CAMPFIRE, SOUL_CAMPFIRE, POWDER_SNOW]
+  dimensions:
+    overworld:
+      world: world
+      min-radius: 500
+      max-radius: 10000
+    nether:
+      world: world_nether
+      min-radius: 200
+      max-radius: 3000
+    end:
+      world: world_the_end
+      min-radius: 1000
+      max-radius: 5000
+
+rtp-queue:
+  separation-blocks: 12
+
+auction:
+  listing-duration-hours: 48
+  max-listings-per-player: 10
+  min-price: 1.0
+  max-price: 1000000000.0
+
+orders:
+  max-active-per-player: 10
+  max-amount: 100000
+  min-price-each: 0.5
+
+share:
+  item-cooldown-seconds: 15
+  shop-cooldown-seconds: 120
+
+bounty:
+  minimum: 500.0
+  anti-abuse:
+    block-friends: true
+    block-team-members: true
+    block-same-ip: true
+    # The same killer cannot claim a bounty on the same target again within this time.
+    claim-cooldown-minutes: 60
+
+combat:
+  tag-seconds: 10
+  kill-on-logout: true
+  blocked-commands: [home, spawn, warp, rtp, rtpq, afk, tpa, tpahere, tpaccept, sell, ah, order, shop, team]
+
+team:
+  name-min-length: 3
+  name-max-length: 16
+  tag-min-length: 2
+  tag-max-length: 5
+  max-members: 20
+
+keyall:
+  automatic:
+    enabled: false
+    interval-minutes: 120
+    crate: vote
+    amount: 1
+  sound: "minecraft:ui.toast.challenge_complete"
+
+reports:
+  cooldown-seconds: 60
+  suspicion-per-report: 5
+
+anticheat:
+  max-reach: 3.5
+  max-cps: 20
+  xray:
+    min-blocks-sampled: 200
+    max-diamond-ratio: 0.08
+    max-debris-ratio: 0.05
+  min-crystal-interval-millis: 40
+  min-totem-reequip-millis: 80
+  flight-airborne-ticks: 60

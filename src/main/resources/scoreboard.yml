@@ -1,0 +1,18 @@
+# Sidebar scoreboard. Lines accept MiniMessage, %core_...% placeholders
+# (these work without PlaceholderAPI) and any PlaceholderAPI placeholder.
+# Minecraft shows at most 15 lines.
+enabled: true
+update-ticks: 20
+title: '<gradient:#ffb347:#ff6f61><bold>SURVIVAL SMP'
+lines:
+  - ''
+  - '<gray>Money <dark_gray>» <green>%core_balance_formatted%'
+  - '<gray>Shards <dark_gray>» <light_purple>%core_shards_formatted%'
+  - '<gray>Kills <dark_gray>» <white>%core_kills%'
+  - '<gray>Deaths <dark_gray>» <white>%core_deaths%'
+  - '<gray>Playtime <dark_gray>» <yellow>%core_playtime%'
+  - '<gray>Team <dark_gray>» <aqua>%core_team_name%'
+  - ''
+  - '<gray>Friends <dark_gray>» <white>%core_friends_online%<dark_gray>/<white>%core_friends_total%'
+  - ''
+  - '<gold>play.example.net'
