@@ -10,8 +10,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +33,7 @@ public final class DeliveryService implements Listener {
 
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        plugin.players().onReady(this::claimMail);
+        plugin.players().onReady(player -> collect(player, true));
     }
 
     /** Main thread only. Overflow drops at the player's feet. */
@@ -58,15 +60,24 @@ public final class DeliveryService implements Listener {
     private void mail(UUID owner, List<ItemStack> items) {
         List<byte[]> data = items.stream().map(ItemStack::serializeAsBytes).toList();
         plugin.database().transaction(connection -> {
-            for (byte[] item : data) {
-                DatabaseManager.execute(connection, "INSERT INTO mailbox (owner_uuid, item) VALUES (?, ?)",
-                        owner.toString(), item);
-            }
+            queue(connection, owner, data);
             return null;
         });
     }
 
-    private void claimMail(Player player) {
+    /**
+     * Puts serialised items in the mailbox as part of a larger transaction, so paying for them and
+     * receiving them cannot be separated. Call {@link #collect} afterwards.
+     */
+    public static void queue(Connection connection, UUID owner, List<byte[]> items) throws SQLException {
+        for (byte[] item : items) {
+            DatabaseManager.execute(connection, "INSERT INTO mailbox (owner_uuid, item) VALUES (?, ?)",
+                    owner.toString(), item);
+        }
+    }
+
+    /** Hands over waiting mail. Does nothing for a dead player; it arrives on respawn. */
+    public void collect(Player player, boolean announce) {
         UUID id = player.getUniqueId();
         if (player.isDead()) {
             return;
@@ -92,7 +103,9 @@ public final class DeliveryService implements Listener {
                 return;
             }
             give(id, items.stream().map(ItemStack::deserializeBytes).toList());
-            Messages.send(player, "<green>Items that were waiting for you have been delivered.");
+            if (announce) {
+                Messages.send(player, "<green>Items that were waiting for you have been delivered.");
+            }
         });
     }
 
@@ -101,7 +114,7 @@ public final class DeliveryService implements Listener {
         Player player = event.getPlayer();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (player.isOnline()) {
-                claimMail(player);
+                collect(player, true);
             }
         });
     }

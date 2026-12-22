@@ -9,6 +9,7 @@ import dev.smpcore.util.Messages;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -104,10 +105,16 @@ public final class SaleService {
                 UPDATE buy_orders SET amount_filled = amount_filled + ?,
                     status = CASE WHEN amount_filled + ? >= amount_total THEN 'COMPLETE' ELSE status END
                 WHERE id = ?""", amount, amount, orderId);
-        DatabaseManager.execute(ledger.connection(), """
+        addClaim(ledger.connection(), buyer, material, amount);
+    }
+
+    /** Adds to the player's claim box, collected through /order. */
+    public static void addClaim(Connection connection, UUID owner, Material material, long amount)
+            throws SQLException {
+        DatabaseManager.execute(connection, """
                 INSERT INTO order_claims (owner_uuid, material, amount) VALUES (?, ?, ?)
                 ON CONFLICT(owner_uuid, material) DO UPDATE SET amount = amount + excluded.amount""",
-                buyer.toString(), material.name(), amount);
+                owner.toString(), material.name(), amount);
     }
 
     private static List<Order> matchingOrders(Ledger ledger, UUID seller, Material material, long serverPrice)

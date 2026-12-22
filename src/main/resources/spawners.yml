@@ -8,6 +8,10 @@ settings:
   max-items-per-spawner: 1728
   # How many spawners one non-sneaking break removes at most.
   break-batch: 64
+  # Most item stacks dropped on the ground at once. Extra loot stays stored or goes to the claim box.
+  max-ground-stacks: 256
+  # If true, spawners in unloaded chunks produce nothing.
+  require-loaded-chunk: false
   hologram:
     height: 1.35
     format: '<gold><bold><count>x <yellow><name> <dark_gray>| <green><items> Items'

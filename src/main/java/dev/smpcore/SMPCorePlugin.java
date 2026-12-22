@@ -1,13 +1,17 @@
 package dev.smpcore;
 
+import dev.smpcore.afk.AfkFeature;
 import dev.smpcore.bounty.BountyFeature;
 import dev.smpcore.config.ConfigManager;
+import dev.smpcore.crate.CrateFeature;
 import dev.smpcore.database.DatabaseManager;
 import dev.smpcore.economy.DeliveryService;
 import dev.smpcore.economy.EconomyCommands;
 import dev.smpcore.economy.EconomyService;
 import dev.smpcore.economy.PriceService;
 import dev.smpcore.item.lore.LoreModule;
+import dev.smpcore.item.shard.ShardItemFeature;
+import dev.smpcore.item.shard.ShardItems;
 import dev.smpcore.market.AuctionFeature;
 import dev.smpcore.market.OrderFeature;
 import dev.smpcore.market.SaleService;
@@ -19,7 +23,9 @@ import dev.smpcore.placeholder.PlaceholderBridge;
 import dev.smpcore.placeholder.PlaceholderService;
 import dev.smpcore.player.PlayerDirectory;
 import dev.smpcore.setting.SettingsService;
+import dev.smpcore.shardshop.ShardShopFeature;
 import dev.smpcore.social.SocialService;
+import dev.smpcore.spawner.SpawnerFeature;
 import dev.smpcore.stats.PlaytimeService;
 import dev.smpcore.util.ActionLock;
 import dev.smpcore.util.Formats;
@@ -57,6 +63,10 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
     private MenuManager menus;
     private EconomyCommands economyCommands;
     private BountyFeature bounties;
+    private SpawnerFeature spawners;
+    private AfkFeature afk;
+    private CrateFeature crates;
+    private ShardItems shardItems;
 
     @Override
     public void onEnable() {
@@ -146,6 +156,10 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
         economyCommands = new EconomyCommands(this);
         PlaytimeService playtime = new PlaytimeService(this);
         bounties = new BountyFeature(this);
+        spawners = new SpawnerFeature(this);
+        afk = new AfkFeature(this);
+        crates = new CrateFeature(this);
+        shardItems = new ShardItems(this);
         return List.of(
                 economyCommands::enable,
                 playtime,
@@ -155,7 +169,12 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
                 new AuctionFeature(this),
                 new OrderFeature(this),
                 new ShowcaseFeature(this),
-                bounties);
+                bounties,
+                spawners,
+                afk,
+                new ShardItemFeature(this),
+                crates,
+                new ShardShopFeature(this));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -227,5 +246,21 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
 
     public BountyFeature bounties() {
         return bounties;
+    }
+
+    public SpawnerFeature spawners() {
+        return spawners;
+    }
+
+    public AfkFeature afk() {
+        return afk;
+    }
+
+    public CrateFeature crates() {
+        return crates;
+    }
+
+    public ShardItems shardItems() {
+        return shardItems;
     }
 }
