@@ -107,6 +107,12 @@ final class Schema {
                 amount INTEGER NOT NULL CHECK (amount >= 0),
                 PRIMARY KEY (owner_uuid, material))""",
             """
+            CREATE TABLE IF NOT EXISTS mailbox (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_uuid TEXT NOT NULL,
+                item BLOB NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_mailbox_owner ON mailbox(owner_uuid)",
+            """
             CREATE TABLE IF NOT EXISTS bounties (
                 target_uuid TEXT PRIMARY KEY,
                 total_cents INTEGER NOT NULL CHECK (total_cents > 0),

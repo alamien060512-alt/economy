@@ -16,6 +16,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -85,12 +86,22 @@ public final class DatabaseManager implements AutoCloseable {
 
     /** Runs the function atomically: it commits if it returns and rolls back if it throws. */
     public <T> CompletableFuture<T> transaction(SqlFunction<T> function) {
+        return transaction(function, result -> {
+        });
+    }
+
+    /**
+     * Like {@link #transaction(SqlFunction)}, running {@code afterCommit} on the writer thread once the
+     * commit succeeded, so caches are updated in commit order.
+     */
+    public <T> CompletableFuture<T> transaction(SqlFunction<T> function, Consumer<T> afterCommit) {
         return submit(writer, () -> {
             try (Connection connection = dataSource.getConnection()) {
                 connection.setAutoCommit(false);
                 try {
                     T result = function.apply(connection);
                     connection.commit();
+                    afterCommit.accept(result);
                     return result;
                 } catch (SQLException | RuntimeException | Error failure) {
                     connection.rollback();
@@ -98,6 +109,11 @@ public final class DatabaseManager implements AutoCloseable {
                 }
             }
         });
+    }
+
+    /** Blocks until every write submitted so far has finished. Only for use during shutdown. */
+    public void flush() {
+        transaction(connection -> null).join();
     }
 
     /** Runs a single write statement and returns the affected row count. */
@@ -139,7 +155,9 @@ public final class DatabaseManager implements AutoCloseable {
                 try {
                     future.complete(supplier.get());
                 } catch (Throwable failure) {
-                    logger.log(Level.SEVERE, "Database operation failed", failure);
+                    if (!(failure instanceof TradeException)) {
+                        logger.log(Level.SEVERE, "Database operation failed", failure);
+                    }
                     future.completeExceptionally(failure);
                 }
             });

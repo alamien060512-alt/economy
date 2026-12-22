@@ -18,13 +18,16 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Creates each player's database rows on join and resolves names of offline players.
@@ -39,6 +42,7 @@ public final class PlayerDirectory implements Listener {
     private final DatabaseManager database;
     private final PlaceholderService placeholders;
     private final Map<UUID, CompletableFuture<Void>> ready = new ConcurrentHashMap<>();
+    private final List<Consumer<Player>> readyListeners = new ArrayList<>();
     private CompletableFuture<String> salt;
 
     public PlayerDirectory(SMPCorePlugin plugin, DatabaseManager database, PlaceholderService placeholders) {
@@ -61,7 +65,16 @@ public final class PlayerDirectory implements Listener {
             }
         });
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    /** Registers players who were already online when the plugin enabled. Call after all modules. */
+    public void registerOnlinePlayers() {
         plugin.getServer().getOnlinePlayers().forEach(this::register);
+    }
+
+    /** Runs on the main thread for each joining player, once their database rows exist. */
+    public void onReady(Consumer<Player> listener) {
+        readyListeners.add(listener);
     }
 
     /** Completes once the online player's rows exist. */
@@ -120,9 +133,10 @@ public final class PlayerDirectory implements Listener {
             return null;
         }));
         ready.put(id, future);
-        future.thenRun(() -> {
-            if (ready.containsKey(id)) {
+        plugin.tasks().then(future, ignored -> {
+            if (plugin.isEnabled() && player.isOnline() && ready.get(id) == future) {
                 placeholders.markOnline(id);
+                readyListeners.forEach(listener -> listener.accept(player));
             }
         });
     }

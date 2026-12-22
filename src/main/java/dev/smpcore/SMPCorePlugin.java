@@ -1,12 +1,34 @@
 package dev.smpcore;
 
+import dev.smpcore.bounty.BountyFeature;
 import dev.smpcore.config.ConfigManager;
 import dev.smpcore.database.DatabaseManager;
+import dev.smpcore.economy.DeliveryService;
+import dev.smpcore.economy.EconomyCommands;
+import dev.smpcore.economy.EconomyService;
+import dev.smpcore.economy.PriceService;
+import dev.smpcore.item.lore.LoreModule;
+import dev.smpcore.market.AuctionFeature;
+import dev.smpcore.market.OrderFeature;
+import dev.smpcore.market.SaleService;
+import dev.smpcore.market.SellFeature;
+import dev.smpcore.market.ShopFeature;
+import dev.smpcore.market.ShowcaseFeature;
+import dev.smpcore.menu.MenuManager;
 import dev.smpcore.placeholder.PlaceholderBridge;
 import dev.smpcore.placeholder.PlaceholderService;
 import dev.smpcore.player.PlayerDirectory;
+import dev.smpcore.setting.SettingsService;
+import dev.smpcore.social.SocialService;
+import dev.smpcore.stats.PlaytimeService;
+import dev.smpcore.util.ActionLock;
 import dev.smpcore.util.Formats;
+import dev.smpcore.util.Tasks;
 import dev.smpcore.util.Text;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.sql.SQLException;
@@ -14,7 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
-public final class SMPCorePlugin extends JavaPlugin {
+public final class SMPCorePlugin extends JavaPlugin implements Listener {
 
     private final List<Module> enabledModules = new ArrayList<>();
 
@@ -24,6 +46,17 @@ public final class SMPCorePlugin extends JavaPlugin {
     private PlaceholderService placeholders;
     private PlaceholderBridge placeholderBridge;
     private Text text;
+    private Tasks tasks;
+    private final ActionLock actionLock = new ActionLock();
+    private SettingsService settings;
+    private SocialService social;
+    private EconomyService economy;
+    private PriceService prices;
+    private DeliveryService delivery;
+    private SaleService sales;
+    private MenuManager menus;
+    private EconomyCommands economyCommands;
+    private BountyFeature bounties;
 
     @Override
     public void onEnable() {
@@ -43,12 +76,30 @@ public final class SMPCorePlugin extends JavaPlugin {
             return;
         }
 
+        tasks = new Tasks(this);
         placeholders = new PlaceholderService(this, database);
         players = new PlayerDirectory(this, database, placeholders);
         placeholderBridge = new PlaceholderBridge(this, placeholders);
         text = new Text(placeholders, placeholderBridge);
 
+        settings = new SettingsService(database);
+        social = new SocialService(getServer(), database, settings);
+        economy = new EconomyService(database, placeholders,
+                Formats.toCents(configs.main().getDouble("economy.max-balance", 1_000_000_000_000.0)));
+        prices = new PriceService(configs.get(ConfigManager.ConfigFile.PRICES).getConfigurationSection("prices"));
+        delivery = new DeliveryService(this);
+        sales = new SaleService(this);
+        menus = new MenuManager(this);
+
         players.start();
+        players.onReady(player -> {
+            settings.load(player.getUniqueId());
+            social.load(player.getUniqueId());
+            economy.load(player.getUniqueId());
+        });
+        getServer().getPluginManager().registerEvents(this, this);
+        menus.start();
+        delivery.start();
         placeholders.start(configs.main().getInt("placeholders.leaderboard-refresh-seconds", 30));
         placeholderBridge.register();
 
@@ -56,10 +107,14 @@ public final class SMPCorePlugin extends JavaPlugin {
             module.enable();
             enabledModules.add(module);
         }
+        players.registerOnlinePlayers();
     }
 
     @Override
     public void onDisable() {
+        if (menus != null) {
+            menus.closeAll();
+        }
         for (int i = enabledModules.size() - 1; i >= 0; i--) {
             Module module = enabledModules.get(i);
             try {
@@ -77,13 +132,37 @@ public final class SMPCorePlugin extends JavaPlugin {
             placeholders.stop();
         }
         if (database != null) {
+            // Finish queued writes and hand out whatever they owe players before closing.
+            for (int round = 0; tasks != null && round < 3; round++) {
+                database.flush();
+                tasks.drain();
+            }
             database.close();
         }
     }
 
     /** Feature modules in dependency order. The core services above are not modules. */
     private List<Module> createModules() {
-        return List.of();
+        economyCommands = new EconomyCommands(this);
+        PlaytimeService playtime = new PlaytimeService(this);
+        bounties = new BountyFeature(this);
+        return List.of(
+                economyCommands::enable,
+                playtime,
+                new LoreModule(this),
+                new ShopFeature(this),
+                new SellFeature(this),
+                new AuctionFeature(this),
+                new OrderFeature(this),
+                new ShowcaseFeature(this),
+                bounties);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        settings.unload(event.getPlayer().getUniqueId());
+        social.unload(event.getPlayer().getUniqueId());
+        economy.unload(event.getPlayer().getUniqueId());
     }
 
     public ConfigManager configs() {
@@ -104,5 +183,49 @@ public final class SMPCorePlugin extends JavaPlugin {
 
     public Text text() {
         return text;
+    }
+
+    public Tasks tasks() {
+        return tasks;
+    }
+
+    public ActionLock actionLock() {
+        return actionLock;
+    }
+
+    public SettingsService settings() {
+        return settings;
+    }
+
+    public SocialService social() {
+        return social;
+    }
+
+    public EconomyService economy() {
+        return economy;
+    }
+
+    public PriceService prices() {
+        return prices;
+    }
+
+    public DeliveryService delivery() {
+        return delivery;
+    }
+
+    public SaleService sales() {
+        return sales;
+    }
+
+    public MenuManager menus() {
+        return menus;
+    }
+
+    public EconomyCommands economyCommands() {
+        return economyCommands;
+    }
+
+    public BountyFeature bounties() {
+        return bounties;
     }
 }

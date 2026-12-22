@@ -84,6 +84,8 @@ orders:
   max-active-per-player: 10
   max-amount: 100000
   min-price-each: 0.5
+  # Materials nobody may order.
+  blocked-materials: []
 
 share:
   item-cooldown-seconds: 15
