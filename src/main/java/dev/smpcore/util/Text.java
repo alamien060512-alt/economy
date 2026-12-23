@@ -68,4 +68,9 @@ public final class Text {
         });
         return converted.replace("§", "");
     }
+
+    /** Typed text made safe to put inside a MiniMessage string. */
+    public static String escape(String input) {
+        return net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().escapeTags(input);
+    }
 }

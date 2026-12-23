@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.2.0
+Version 1.3.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.2.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.3.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.2.0.jar`.
+The jar is written to `build/libs/SMPCore-1.3.0.jar`.
 
 ## Configuration
 
@@ -115,6 +115,14 @@ Data is stored in `plugins/SMPCore/data.db`. Restart the server after editing a 
 | `/setspawn` | `core.spawn.admin` |
 | `/portalcmd <set <command>\|remove\|list>` | `core.portal.admin` |
 | `/sus [player]`, `/sus tp <player>`, `/sus stop` | `core.sus.staff` |
+
+## Trading from the menus
+
+No arguments are needed; the buttons open Minecraft's own dialog screen wherever something has to be typed.
+
+- `/ah`: Sell an Item, Search, Sort and My Listings.
+- `/order`: New Order (pick an item, then type the amount and price), My Orders, Search, Sort and Claim.
+- `/sell`: drop items in and watch the value; Sell or close to sell, or Cancel to take them back.
 
 ## Command portals
 

@@ -8,12 +8,14 @@ import dev.smpcore.database.TradeException;
 import dev.smpcore.economy.Stat;
 import dev.smpcore.item.ShardTags;
 import dev.smpcore.menu.Menu;
+import dev.smpcore.menu.Prompt;
 import dev.smpcore.util.Formats;
 import dev.smpcore.util.Items;
 import dev.smpcore.util.Messages;
 import dev.smpcore.util.Text;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -26,6 +28,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.UUID;
 
@@ -33,6 +36,27 @@ import java.util.UUID;
 public final class AuctionFeature extends BaseCommand implements Module {
 
     private static final int PER_PAGE = 45;
+    /** Most listings scanned by a search. */
+    private static final int SEARCH_LIMIT = 2_000;
+
+    private enum Sort {
+        NEWEST("Newest first", "a.created_at DESC, a.id DESC"),
+        CHEAPEST("Lowest price", "a.price_cents ASC, a.id"),
+        DEAREST("Highest price", "a.price_cents DESC, a.id");
+
+        private final String label;
+        private final String order;
+
+        Sort(String label, String order) {
+            this.label = label;
+            this.order = order;
+        }
+    }
+
+    /** What the viewer is looking at; {@code search} is empty for everything. */
+    private record Filter(Sort sort, String search) {
+        static final Filter NONE = new Filter(Sort.NEWEST, "");
+    }
 
     /** {@code shardExpiresAt} is 0 for items without a timer. */
     private record Listing(long id, UUID seller, String sellerName, ItemStack item, long priceCents,
@@ -81,7 +105,7 @@ public final class AuctionFeature extends BaseCommand implements Module {
             return true;
         }
         if (args.length == 0) {
-            browse(player, 0);
+            browse(player, 0, Filter.NONE);
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("sell")) {
@@ -92,6 +116,17 @@ public final class AuctionFeature extends BaseCommand implements Module {
     }
 
     private void sell(Player player, String priceText) {
+        list(player, player.getInventory().getHeldItemSlot(), player.getInventory().getItemInMainHand(), priceText,
+                () -> {
+                });
+    }
+
+    /**
+     * Lists the stack in an inventory slot.
+     *
+     * @param expected what the player chose; the slot must still hold exactly that
+     */
+    private void list(Player player, int slot, ItemStack expected, String priceText, Runnable listed) {
         long minimum = Formats.toCents(plugin.configs().main().getDouble("auction.min-price", 1));
         long maximum = Formats.toCents(plugin.configs().main().getDouble("auction.max-price", 1_000_000_000));
         OptionalLong price = Formats.parseCents(priceText);
@@ -100,20 +135,21 @@ public final class AuctionFeature extends BaseCommand implements Module {
                     Messages.money("min", minimum), Messages.money("max", maximum));
             return;
         }
-        ItemStack held = player.getInventory().getItemInMainHand();
-        if (Items.isEmpty(held) || Items.isMenuIcon(held) || ShardTags.isExpired(held)) {
-            Messages.send(player, "<red>Hold the item you want to sell.");
+        ItemStack current = player.getInventory().getItem(slot);
+        if (Items.isEmpty(current) || !current.equals(expected) || Items.isMenuIcon(current)
+                || ShardTags.isExpired(current)) {
+            Messages.send(player, "<red>Hold or pick the item you want to sell.");
             return;
         }
-        ItemStack item = held.clone();
+        ItemStack item = current.clone();
         byte[] data = item.serializeAsBytes();
         OptionalLong shardExpiry = ShardTags.expiresAt(item);
         long duration = Math.max(1, plugin.configs().main().getLong("auction.listing-duration-hours", 48))
                 * 3_600_000L;
         int limit = plugin.configs().main().getInt("auction.max-listings-per-player", 10);
         UUID id = player.getUniqueId();
-        // The item leaves the hand before anything asynchronous happens.
-        player.getInventory().setItemInMainHand(null);
+        // The item leaves the inventory before anything asynchronous happens.
+        player.getInventory().setItem(slot, null);
         plugin.tasks().then(plugin.database().transaction(connection -> {
             try (PreparedStatement statement = DatabaseManager.prepare(connection,
                     "SELECT COUNT(*) FROM auction_listings WHERE seller_uuid = ?", id.toString());
@@ -130,12 +166,50 @@ public final class AuctionFeature extends BaseCommand implements Module {
                     id.toString(), data, price.getAsLong(), now, now + duration,
                     shardExpiry.isPresent() ? shardExpiry.getAsLong() : null);
             return null;
-        }), ignored -> Messages.send(player, "<green>Listed <item> <green>for <price>.",
-                        Messages.component("item", item.displayName()), Messages.money("price", price.getAsLong())),
-                failure -> {
-                    plugin.delivery().give(id, List.of(item));
-                    Messages.error(player, failure);
-                });
+        }), ignored -> {
+            Messages.send(player, "<green>Listed <item> <green>for <price>.",
+                    Messages.component("item", item.displayName()), Messages.money("price", price.getAsLong()));
+            listed.run();
+        }, failure -> {
+            plugin.delivery().give(id, List.of(item));
+            Messages.error(player, failure);
+        });
+    }
+
+    private void pickItem(Player player, Filter filter) {
+        plugin.menus().open(player, new PickItemMenu("<dark_gray>Sell an Item", slot -> {
+            ItemStack chosen = player.getInventory().getItem(slot);
+            if (!Items.isEmpty(chosen)) {
+                askPrice(player, slot, chosen.clone(), filter);
+            }
+        }, () -> browse(player, 0, filter)));
+    }
+
+    private void askPrice(Player player, int slot, ItemStack chosen, Filter filter) {
+        Prompt.titled(plugin, "<gold>List on the Auction House")
+                .item(chosen)
+                .text("<gray>Selling the whole stack of " + chosen.getAmount()
+                        + ". Prices like <white>500</white> or <white>2.5k</white> work.")
+                .field("price", "Total price", "")
+                .show(player, "<green>List item",
+                        values -> list(player, slot, chosen, values.get("price"), () -> mine(player, 0)),
+                        () -> browse(player, 0, filter));
+    }
+
+    private void askSearch(Player player, Filter filter) {
+        Prompt.titled(plugin, "<gold>Search the Auction House")
+                .text("<gray>Type part of an item name. Leave it empty to show everything.")
+                .field("search", "Item", filter.search())
+                .show(player, "<green>Search",
+                        values -> browse(player, 0, new Filter(filter.sort(), values.get("search"))),
+                        () -> browse(player, 0, filter));
+    }
+
+    private static boolean matches(ItemStack item, String search) {
+        String wanted = search.toLowerCase(Locale.ROOT).replace('_', ' ');
+        return item.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ').contains(wanted)
+                || PlainTextComponentSerializer.plainText().serialize(item.displayName())
+                .toLowerCase(Locale.ROOT).contains(wanted);
     }
 
     private static List<Listing> read(Connection connection, String where, Object... parameters)
@@ -156,14 +230,21 @@ public final class AuctionFeature extends BaseCommand implements Module {
         return listings;
     }
 
-    private void browse(Player player, int page) {
+    private void browse(Player player, int page, Filter filter) {
         plugin.tasks().then(plugin.database().transaction(connection -> {
             long now = System.currentTimeMillis();
-            return read(connection, "WHERE a.status = 'ACTIVE' AND a.expires_at > ? "
+            String where = "WHERE a.status = 'ACTIVE' AND a.expires_at > ? "
                     + "AND (a.shard_expires_at IS NULL OR a.shard_expires_at > ?) "
-                    + "ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?",
-                    now, now, PER_PAGE + 1, page * PER_PAGE);
-        }), listings -> plugin.menus().open(player, new BrowseMenu(player, page, listings)),
+                    + "ORDER BY " + filter.sort().order + " LIMIT ? OFFSET ?";
+            if (filter.search().isEmpty()) {
+                return read(connection, where, now, now, PER_PAGE + 1, page * PER_PAGE);
+            }
+            return read(connection, where, now, now, SEARCH_LIMIT, 0).stream()
+                    .filter(listing -> matches(listing.item(), filter.search()))
+                    .skip((long) page * PER_PAGE)
+                    .limit(PER_PAGE + 1)
+                    .toList();
+        }), listings -> plugin.menus().open(player, new BrowseMenu(player, page, filter, listings)),
                 failure -> Messages.error(player, failure));
     }
 
@@ -230,14 +311,26 @@ public final class AuctionFeature extends BaseCommand implements Module {
 
         private final Player player;
 
-        BrowseMenu(Player player, int page, List<Listing> listings) {
+        private final Filter filter;
+
+        BrowseMenu(Player player, int page, Filter filter, List<Listing> listings) {
             super("<dark_gray>Auction House", listings);
             this.player = player;
+            this.filter = filter;
             render();
-            pageButtons(page, listings.size() > PER_PAGE, next -> browse(player, next));
-            button(47, Items.icon(Material.SUNFLOWER, "<yellow>Refresh"), click -> browse(player, page));
+            pageButtons(page, listings.size() > PER_PAGE, next -> browse(player, next, filter));
+            button(47, Items.icon(Material.SUNFLOWER, "<yellow>Refresh"), click -> browse(player, page, filter));
+            button(48, Items.icon(Material.OAK_SIGN, "<yellow>Search", filter.search().isEmpty()
+                            ? "<gray>Showing everything" : "<gray>Showing: <white>" + Text.escape(filter.search())),
+                    click -> askSearch(player, filter));
             button(49, Items.icon(Material.CHEST, "<gold><bold>My Listings / Expired Items",
                     "<gray>Cancel listings and collect items"), click -> mine(player, 0));
+            Sort next = Sort.values()[(filter.sort().ordinal() + 1) % Sort.values().length];
+            button(50, Items.icon(Material.COMPARATOR, "<yellow>Sort", "<gray>" + filter.sort().label,
+                    "<gray>Click for: " + next.label),
+                    click -> browse(player, 0, new Filter(next, filter.search())));
+            button(51, Items.icon(Material.EMERALD, "<green><bold>Sell an Item",
+                    "<gray>Put something up for sale"), click -> pickItem(player, filter));
         }
 
         @Override
@@ -265,7 +358,9 @@ public final class AuctionFeature extends BaseCommand implements Module {
             this.page = page;
             render();
             pageButtons(page, listings.size() > PER_PAGE, next -> mine(player, next));
-            button(49, Items.icon(Material.BARRIER, "<red>Back"), click -> browse(player, 0));
+            button(49, Items.icon(Material.BARRIER, "<red>Back"), click -> browse(player, 0, Filter.NONE));
+            button(51, Items.icon(Material.EMERALD, "<green><bold>Sell an Item",
+                    "<gray>Put something up for sale"), click -> pickItem(player, Filter.NONE));
         }
 
         @Override
@@ -286,7 +381,7 @@ public final class AuctionFeature extends BaseCommand implements Module {
             button(11, Items.icon(Material.LIME_CONCRETE, "<green><bold>Buy for "
                     + Formats.money(listing.priceCents())), click -> buy(player, listing));
             button(13, icon(listing, "<gray>Is this what you want?"), null);
-            button(15, Items.icon(Material.RED_CONCRETE, "<red><bold>Cancel"), click -> browse(player, 0));
+            button(15, Items.icon(Material.RED_CONCRETE, "<red><bold>Cancel"), click -> browse(player, 0, Filter.NONE));
         }
     }
 

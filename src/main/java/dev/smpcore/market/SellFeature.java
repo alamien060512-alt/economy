@@ -4,12 +4,14 @@ import dev.smpcore.Module;
 import dev.smpcore.SMPCorePlugin;
 import dev.smpcore.command.BaseCommand;
 import dev.smpcore.menu.Menu;
+import dev.smpcore.util.Formats;
 import dev.smpcore.util.Items;
 import dev.smpcore.util.Messages;
 import dev.smpcore.util.Text;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
@@ -20,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** /sell: a chest to drop items into, sold when it closes. */
+/** /sell: a chest to drop items into, sold when it closes unless cancelled. */
 public final class SellFeature extends BaseCommand implements Module {
 
     public SellFeature(SMPCorePlugin plugin) {
@@ -36,25 +38,102 @@ public final class SellFeature extends BaseCommand implements Module {
     protected boolean run(CommandSender sender, String command, String[] args) {
         Player player = requirePlayer(sender);
         if (player != null) {
-            plugin.menus().open(player, new SellMenu());
+            plugin.menus().open(player, new SellMenu(player));
         }
         return true;
     }
 
     private final class SellMenu extends Menu {
 
-        SellMenu() {
+        /** Rows one to five take items; the bottom row holds the buttons. */
+        private static final int SLOTS = 45;
+
+        private final Player player;
+        private boolean cancelled;
+
+        SellMenu(Player player) {
             super(6, Text.mm("<dark_gray>Drop Items to Sell"));
+            this.player = player;
+            for (int slot = SLOTS; slot < 54; slot++) {
+                button(slot, Items.icon(Material.GRAY_STAINED_GLASS_PANE, " "), null);
+            }
+            button(45, Items.icon(Material.RED_STAINED_GLASS_PANE, "<red><bold>Cancel",
+                    "<gray>Take everything back"), click -> {
+                cancelled = true;
+                closeLater();
+            });
+            button(47, Items.icon(Material.HOPPER, "<yellow>Add from Inventory",
+                    "<gray>Moves everything sellable here,", "<gray>except your hotbar"), click -> addAll());
+            button(53, Items.icon(Material.LIME_STAINED_GLASS_PANE, "<green><bold>Sell",
+                    "<gray>Closing the menu also sells"), click -> closeLater());
+            showValue();
+        }
+
+        private void closeLater() {
+            plugin.getServer().getScheduler().runTask(plugin, () -> player.closeInventory());
+        }
+
+        private void addAll() {
+            var own = player.getInventory();
+            for (int slot = 9; slot < 36; slot++) {
+                ItemStack item = own.getItem(slot);
+                if (Items.isEmpty(item) || !Items.isPlain(item) || plugin.prices().sellCents(item.getType()) <= 0) {
+                    continue;
+                }
+                for (int target = 0; target < SLOTS; target++) {
+                    if (Items.isEmpty(inventory.getItem(target))) {
+                        inventory.setItem(target, item.clone());
+                        own.setItem(slot, null);
+                        break;
+                    }
+                }
+            }
+            showValue();
+        }
+
+        private void showValue() {
+            long total = 0;
+            int unsellable = 0;
+            for (int slot = 0; slot < SLOTS; slot++) {
+                ItemStack item = inventory.getItem(slot);
+                if (Items.isEmpty(item)) {
+                    continue;
+                }
+                long each = Items.isPlain(item) ? plugin.prices().sellCents(item.getType()) : 0;
+                if (each > 0) {
+                    total += each * item.getAmount();
+                } else {
+                    unsellable++;
+                }
+            }
+            inventory.setItem(49, Items.icon(Material.EMERALD, "<green>Value: " + Formats.money(total),
+                    "<gray>At server prices; buy orders may pay more",
+                    unsellable == 0 ? "<gray>Everything here has a price"
+                            : "<red>" + unsellable + " stacks have no server price"));
         }
 
         @Override
         public void click(InventoryClickEvent event) {
-            // Items move freely in and out of this menu.
+            int raw = event.getRawSlot();
+            if (raw >= SLOTS && raw < inventory.getSize()) {
+                super.click(event);
+                return;
+            }
+            // Double-click collecting could otherwise pull from the button row.
+            if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
+                event.setCancelled(true);
+                return;
+            }
+            plugin.getServer().getScheduler().runTask(plugin, this::showValue);
         }
 
         @Override
         public void drag(InventoryDragEvent event) {
-            // Dragging is how stacks get spread into the chest.
+            if (event.getRawSlots().stream().anyMatch(raw -> raw >= SLOTS && raw < inventory.getSize())) {
+                event.setCancelled(true);
+                return;
+            }
+            plugin.getServer().getScheduler().runTask(plugin, this::showValue);
         }
 
         @Override
@@ -63,12 +142,13 @@ public final class SellFeature extends BaseCommand implements Module {
             List<ItemStack> returned = new ArrayList<>();
             List<ItemStack> offered = new ArrayList<>();
             Map<Material, Long> manifest = new EnumMap<>(Material.class);
-            for (ItemStack item : inventory.getContents()) {
+            for (int slot = 0; slot < SLOTS; slot++) {
+                ItemStack item = inventory.getItem(slot);
                 if (Items.isEmpty(item)) {
                     continue;
                 }
                 // Enchanted, damaged, renamed, filled and custom items are never sold by material.
-                if (!shuttingDown && Items.isPlain(item)) {
+                if (!shuttingDown && !cancelled && Items.isPlain(item)) {
                     offered.add(item.clone());
                     manifest.merge(item.getType(), (long) item.getAmount(), Long::sum);
                 } else {
