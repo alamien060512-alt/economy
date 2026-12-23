@@ -116,7 +116,9 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
         social = new SocialService(getServer(), database, settings);
         economy = new EconomyService(database, placeholders,
                 Formats.toCents(configs.main().getDouble("economy.max-balance", 1_000_000_000_000.0)));
-        prices = new PriceService(configs.get(ConfigManager.ConfigFile.PRICES).getConfigurationSection("prices"));
+        prices = new PriceService(configs.get(ConfigManager.ConfigFile.PRICES).getConfigurationSection("prices"),
+                configs.get(ConfigManager.ConfigFile.VALUES), configs.get(ConfigManager.ConfigFile.SHARD_SHOP),
+                getServer().recipeIterator());
         delivery = new DeliveryService(this);
         sales = new SaleService(this);
         menus = new MenuManager(this);

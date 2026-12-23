@@ -38,8 +38,8 @@ final class LoreDecorator {
             lines.add(mark("<gray>Expires in: <red>" + Formats.duration(seconds)));
         }
         if (showWorth && !Items.isMenuIcon(original)) {
-            long sell = prices.sellCents(original.getType());
-            if (sell > 0 && Items.isPlain(original)) {
+            long sell = prices.appraise(original.asOne());
+            if (sell > 0) {
                 int stack = original.getMaxStackSize();
                 String line = "<gray>Sell Value: <green>" + Formats.money(sell);
                 if (stack > 1) {

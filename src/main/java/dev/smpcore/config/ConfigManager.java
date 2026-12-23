@@ -23,6 +23,7 @@ public final class ConfigManager {
     public enum ConfigFile {
         MAIN("config.yml", true),
         PRICES("prices.yml", false),
+        VALUES("values.yml", true),
         SHOP("shop.yml", false),
         SHARD_SHOP("shardshop.yml", false),
         CRATES("crates.yml", false),

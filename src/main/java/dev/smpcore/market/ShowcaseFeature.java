@@ -57,7 +57,13 @@ public final class ShowcaseFeature extends BaseCommand implements Module {
                 return true;
             }
             if (!Items.isPlain(held)) {
-                Messages.send(sender, "<red>Modified or custom items cannot be sold.");
+                long value = plugin.prices().appraise(held);
+                if (value > 0) {
+                    Messages.send(sender, "<gray>The server pays <green><value></green> for what you are holding.",
+                            Messages.money("value", value));
+                } else {
+                    Messages.send(sender, "<gray>The server does not buy that.");
+                }
                 return true;
             }
             material = held.getType();

@@ -54,10 +54,25 @@ public final class SaleService {
         return plugin.economy().execute(ledger -> sell(ledger, seller, copy));
     }
 
+    /**
+     * Sells plain items by material, plus already appraised items (gear, shard items, filled boxes) that
+     * only the server buys.
+     */
+    public CompletableFuture<Result> sell(UUID seller, Map<Material, Long> items, List<Line> appraised) {
+        Map<Material, Long> copy = Map.copyOf(items);
+        List<Line> extra = List.copyOf(appraised);
+        return plugin.economy().execute(ledger -> sell(ledger, seller, copy, extra));
+    }
+
     /** Sells within an existing transaction, so the source of the items can be updated atomically. */
     public Result sell(Ledger ledger, UUID seller, Map<Material, Long> items) throws SQLException {
+        return sell(ledger, seller, items, List.of());
+    }
+
+    private Result sell(Ledger ledger, UUID seller, Map<Material, Long> items, List<Line> appraised)
+            throws SQLException {
         List<Line> orderSales = new ArrayList<>();
-        List<Line> serverSales = new ArrayList<>();
+        List<Line> serverSales = new ArrayList<>(appraised);
         Map<Material, Long> unsold = new EnumMap<>(Material.class);
         Map<UUID, Long> delivered = new HashMap<>();
 

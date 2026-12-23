@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** /sell: a chest to drop items into, sold when it closes unless cancelled. */
+/** /sell: a chest to drop items into. Plain items sell when it closes; special items need the Sell button. */
 public final class SellFeature extends BaseCommand implements Module {
 
     public SellFeature(SMPCorePlugin plugin) {
@@ -50,6 +50,7 @@ public final class SellFeature extends BaseCommand implements Module {
 
         private final Player player;
         private boolean cancelled;
+        private boolean confirmed;
 
         SellMenu(Player player) {
             super(6, Text.mm("<dark_gray>Drop Items to Sell"));
@@ -65,7 +66,10 @@ public final class SellFeature extends BaseCommand implements Module {
             button(47, Items.icon(Material.HOPPER, "<yellow>Add from Inventory",
                     "<gray>Moves everything sellable here,", "<gray>except your hotbar"), click -> addAll());
             button(53, Items.icon(Material.LIME_STAINED_GLASS_PANE, "<green><bold>Sell",
-                    "<gray>Closing the menu also sells"), click -> closeLater());
+                    "<gray>Escape also sells plain items"), click -> {
+                confirmed = true;
+                closeLater();
+            });
             showValue();
         }
 
@@ -99,9 +103,9 @@ public final class SellFeature extends BaseCommand implements Module {
                 if (Items.isEmpty(item)) {
                     continue;
                 }
-                long each = Items.isPlain(item) ? plugin.prices().sellCents(item.getType()) : 0;
-                if (each > 0) {
-                    total += each * item.getAmount();
+                long value = plugin.prices().appraise(item);
+                if (value > 0) {
+                    total += value;
                 } else {
                     unsellable++;
                 }
@@ -109,7 +113,7 @@ public final class SellFeature extends BaseCommand implements Module {
             inventory.setItem(49, Items.icon(Material.EMERALD, "<green>Value: " + Formats.money(total),
                     "<gray>At server prices; buy orders may pay more",
                     unsellable == 0 ? "<gray>Everything here has a price"
-                            : "<red>" + unsellable + " stacks have no server price"));
+                            : "<red>" + unsellable + " stacks cannot be sold"));
         }
 
         @Override
@@ -141,26 +145,38 @@ public final class SellFeature extends BaseCommand implements Module {
             UUID id = player.getUniqueId();
             List<ItemStack> returned = new ArrayList<>();
             List<ItemStack> offered = new ArrayList<>();
+            List<SaleService.Line> appraised = new ArrayList<>();
             Map<Material, Long> manifest = new EnumMap<>(Material.class);
+            int heldBack = 0;
             for (int slot = 0; slot < SLOTS; slot++) {
                 ItemStack item = inventory.getItem(slot);
                 if (Items.isEmpty(item)) {
                     continue;
                 }
-                // Enchanted, damaged, renamed, filled and custom items are never sold by material.
-                if (!shuttingDown && !cancelled && Items.isPlain(item)) {
+                long value = shuttingDown || cancelled ? 0 : plugin.prices().appraise(item);
+                if (value <= 0) {
+                    returned.add(item.clone());
+                } else if (Items.isPlain(item)) {
                     offered.add(item.clone());
                     manifest.merge(item.getType(), (long) item.getAmount(), Long::sum);
+                } else if (confirmed) {
+                    // Gear, shard items, spawners and filled boxes need the Sell button, not just Escape.
+                    offered.add(item.clone());
+                    appraised.add(new SaleService.Line(item.getType(), item.getAmount(), value));
                 } else {
                     returned.add(item.clone());
+                    heldBack++;
                 }
             }
             inventory.clear();
             plugin.delivery().give(id, returned);
-            if (manifest.isEmpty()) {
+            if (heldBack > 0) {
+                Messages.send(player, "<yellow>Special items were returned. Press the green Sell button to sell them.");
+            }
+            if (offered.isEmpty()) {
                 return;
             }
-            plugin.tasks().then(plugin.sales().sell(id, manifest), result -> {
+            plugin.tasks().then(plugin.sales().sell(id, manifest, appraised), result -> {
                 List<ItemStack> leftovers = new ArrayList<>();
                 result.unsold().forEach((material, amount) -> leftovers.addAll(Items.stacks(material, amount)));
                 plugin.delivery().give(id, leftovers);
