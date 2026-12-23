@@ -223,6 +223,10 @@ commands:
     description: 'Player statistics'
     usage: '/stat [player]'
     permission: core.social
+  portalcmd:
+    description: 'Make a nether portal run a command'
+    usage: '/portalcmd <set <command>|remove|list>'
+    permission: core.portal.admin
   settings:
     description: 'Your settings'
     usage: '/settings'
@@ -310,6 +314,9 @@ permissions:
   core.homes.9:
     description: 'Unlocks 9 home slots'
     default: false
+  core.portal.admin:
+    description: 'Manage command portals'
+    default: op
   core.admin:
     description: 'All administrative permissions'
     default: op
@@ -324,3 +331,4 @@ permissions:
       core.warp.admin: true
       core.spawn.admin: true
       core.sus.staff: true
+      core.portal.admin: true

@@ -26,6 +26,7 @@ import dev.smpcore.moderation.SusService;
 import dev.smpcore.placeholder.PlaceholderBridge;
 import dev.smpcore.placeholder.PlaceholderService;
 import dev.smpcore.player.PlayerDirectory;
+import dev.smpcore.portal.PortalFeature;
 import dev.smpcore.setting.SettingsService;
 import dev.smpcore.settings.SettingsFeature;
 import dev.smpcore.shardshop.ShardShopFeature;
@@ -211,6 +212,7 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
                 new SocialFeature(this),
                 new StatFeature(this),
                 new SettingsFeature(this),
+                new PortalFeature(this),
                 hud);
     }
 

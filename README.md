@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.0.0
+Version 1.1.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.0.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.1.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.0.0.jar`.
+The jar is written to `build/libs/SMPCore-1.1.0.jar`.
 
 ## Configuration
 
@@ -113,7 +113,14 @@ Data is stored in `plugins/SMPCore/data.db`. Restart the server after editing a 
 | `/keyall <crate> [amount]` | `core.crate.keyall` |
 | `/setwarp`, `/delwarp` | `core.warp.admin` |
 | `/setspawn` | `core.spawn.admin` |
+| `/portalcmd <set <command>\|remove\|list>` | `core.portal.admin` |
 | `/sus [player]`, `/sus tp <player>`, `/sus stop` | `core.sus.staff` |
+
+## Command portals
+
+Look at a lit nether portal and run `/portalcmd set <command>`, for example `/portalcmd set rtp overworld`.
+Walking into that portal runs the command instead of teleporting. The command runs as the player, without a
+teleport warmup. Start it with `console:` to run it from the console, where `%player%` is the player's name.
 
 ## Permissions
 
@@ -146,7 +153,7 @@ Home slots: everyone has 2 (`core.homes.2`). Grant `core.homes.3` to `core.homes
 
 ## Testing status
 
-1.0.0 was tested on a Paper 26.3 server with scripted bot players, not a real Minecraft client. Try the menus
+The plugin was tested on a Paper 26.3 server with scripted bot players, not a real Minecraft client. Try the menus
 and PvP with a real client before opening the server to players.
 
 Not tested:

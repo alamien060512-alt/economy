@@ -37,6 +37,7 @@ public final class TeleportService implements Listener {
 
     private final SMPCorePlugin plugin;
     private final Map<UUID, Pending> pending = new HashMap<>();
+    private final Map<UUID, Long> instantUntil = new HashMap<>();
 
     public TeleportService(SMPCorePlugin plugin) {
         this.plugin = plugin;
@@ -67,7 +68,9 @@ public final class TeleportService implements Listener {
             return;
         }
         cancel(player.getUniqueId());
-        int seconds = Math.max(0, plugin.configs().main().getInt("teleport.warmup-seconds." + kind, 3));
+        Long instant = instantUntil.remove(player.getUniqueId());
+        int seconds = instant != null && instant > System.currentTimeMillis() ? 0
+                : Math.max(0, plugin.configs().main().getInt("teleport.warmup-seconds." + kind, 3));
         if (seconds == 0) {
             finish(player, destination, arrived);
             return;
@@ -84,6 +87,11 @@ public final class TeleportService implements Listener {
             player.sendActionBar(Text.mm("<gray>Teleporting in <yellow>" + warmup.remaining + "s"));
             warmup.remaining--;
         }, 0L, 20L);
+    }
+
+    /** Lets the player's next teleport, if it starts within 15 seconds, happen without a warmup. */
+    public void skipNextWarmup(UUID player) {
+        instantUntil.put(player, System.currentTimeMillis() + 15_000);
     }
 
     public void teleport(Player player, String kind, Supplier<Location> destination) {
@@ -158,5 +166,6 @@ public final class TeleportService implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         cancel(event.getPlayer().getUniqueId());
+        instantUntil.remove(event.getPlayer().getUniqueId());
     }
 }
