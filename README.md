@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.1.0
+Version 1.2.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.1.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.2.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.1.0.jar`.
+The jar is written to `build/libs/SMPCore-1.2.0.jar`.
 
 ## Configuration
 
@@ -44,7 +44,7 @@ The jar is written to `build/libs/SMPCore-1.1.0.jar`.
 | --- | --- |
 | `config.yml` | Economy, teleport warmups and cooldowns, combat tag, bounty anti-abuse, teams, reports, cheat check limits |
 | `prices.yml` | Buy and sell price per item (`-1` disables) |
-| `shop.yml` | `/shop` categories |
+| `shop.yml` | `/shop` categories, items and prices |
 | `shardshop.yml` | `/shardshop` entries, shard prices and timed item lifetimes |
 | `crates.yml` | Crates and weighted rewards |
 | `spawners.yml` | Loot interval, stack and storage limits, loot tables |
