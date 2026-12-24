@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.4.0
+Version 1.5.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.4.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.5.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.4.0.jar`.
+The jar is written to `build/libs/SMPCore-1.5.0.jar`.
 
 ## Configuration
 
@@ -127,6 +127,10 @@ No arguments are needed; the buttons open Minecraft's own dialog screen wherever
 ## Sell prices
 
 Every survival item can be sold. A `sell-price` in `prices.yml` wins, then `values.yml`, then the cost of the crafting ingredients, so crafting never makes money. Enchantments add value, damage lowers it, and filled shulker boxes include their contents. Shard items (worth less as their time runs out) and spawners sell for at most $50,000. In `/sell`, these special items need the green Sell button; closing with Escape only sells plain items. Creative-only items are listed under `unsellable`.
+
+## Ranks
+
+With LuckPerms installed, each player's prefix shows in chat and the tab list, and higher group weights sort higher. Set them with `/lp group <group> meta setprefix 100 "&a[VIP] "` and `/lp group <group> setweight 10`. The `ranks` section of `config.yml` turns either off.
 
 ## Command portals
 

@@ -4,7 +4,7 @@ description: '${description}'
 main: dev.smpcore.SMPCorePlugin
 api-version: '26.3'
 load: POSTWORLD
-softdepend: [PlaceholderAPI, packetevents, GrimAC, Vulcan, Matrix]
+softdepend: [PlaceholderAPI, packetevents, GrimAC, Vulcan, Matrix, LuckPerms]
 
 libraries:
   - 'com.zaxxer:HikariCP:${hikariVersion}'

@@ -12,6 +12,11 @@ economy:
   min-pay: 1.0
   max-balance: 1000000000000.0
 
+# LuckPerms rank prefixes. Turn off if another plugin already shows them.
+ranks:
+  tab-list: true
+  chat: true
+
 placeholders:
   leaderboard-refresh-seconds: 30
 

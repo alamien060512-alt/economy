@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.smpcore"
-version = "1.4.0"
+version = "1.5.0"
 description = "All-in-one survival SMP core for PaperMC"
 
 val paperVersion = "26.3.build.277-stable"
@@ -26,6 +26,7 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperVersion")
     compileOnly("me.clip:placeholderapi:$placeholderApiVersion")
+    compileOnly("net.luckperms:api:5.4")
     compileOnly("com.github.retrooper:packetevents-spigot:$packetEventsVersion")
 
     // Downloaded by the server at runtime through the `libraries` section of plugin.yml.

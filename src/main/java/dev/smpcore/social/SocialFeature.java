@@ -104,11 +104,13 @@ public final class SocialFeature extends BaseCommand implements Module, Listener
                     player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f)));
         }
         Team team = plugin.teams().teamOf(id);
-        if (team != null) {
+        Component rank = plugin.ranks().shownInChat() ? plugin.ranks().prefix(sender) : Component.empty();
+        if (team != null || !rank.equals(Component.empty())) {
             ChatRenderer previous = event.renderer();
-            Component prefix = Text.mm("<dark_gray>[<aqua><tag></aqua>] ", Messages.value("tag", team.tag()));
-            event.renderer((source, displayName, message, viewer) ->
-                    prefix.append(previous.render(source, displayName, message, viewer)));
+            Component tag = team == null ? Component.empty()
+                    : Text.mm("<dark_gray>[<aqua><tag></aqua>] ", Messages.value("tag", team.tag()));
+            event.renderer((source, displayName, message, viewer) -> tag.append(previous.render(source,
+                    Component.text().append(rank).append(displayName).build(), message, viewer)));
         }
     }
 
