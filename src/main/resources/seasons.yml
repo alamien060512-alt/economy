@@ -1,0 +1,139 @@
+# Seasonal themes. Staff switch them with /season <name> or /season off.
+# active is rewritten by the command.
+active: 'off'
+
+# Effects are shown this close to spawn (set spawn with /setspawn).
+lobby-radius: 48
+
+# Every season:
+#   shop-discount / sell-bonus  percent off /shop, and percent extra for selling (at most 25)
+#   particle                    a Minecraft particle name; DUST uses the first color
+#   fireworks-seconds           how often fireworks go up at spawn, 0 for none
+#   gift                        what /gift gives once a day
+#   shop                        extra /shop items while the season is on
+seasons:
+  chinese-new-year:
+    name: '<red><bold>Chinese New Year'
+    greeting: '<red>Gong Xi Fa Cai! <gold>Claim your ang pao with /gift.'
+    scoreboard-title: '<gradient:#ff2b2b:#ffd700><bold>CNY SMP'
+    icon: RED_WOOL
+    bar-color: RED
+    particle: DUST
+    colors: ['#ff2b2b', '#ffd700']
+    fireworks-seconds: 8
+    shop-discount: 10
+    sell-bonus: 8
+    gift:
+      money: 888
+      keys: { vote: 1 }
+      items:
+        - { material: GOLDEN_CARROT, amount: 8 }
+        - { material: FIREWORK_ROCKET, amount: 8 }
+    shop:
+      - { material: RED_WOOL, price: 20 }
+      - { material: LANTERN, price: 60 }
+      - { material: FIREWORK_ROCKET, price: 15 }
+  eid-fitr:
+    name: '<green><bold>Hari Raya Aidilfitri'
+    greeting: '<green>Selamat Hari Raya, Eid Mubarak! <gold>Claim your duit raya with /gift.'
+    scoreboard-title: '<gradient:#1fbf6b:#ffd700><bold>RAYA SMP'
+    icon: LANTERN
+    bar-color: GREEN
+    particle: END_ROD
+    colors: ['#1fbf6b', '#ffd700']
+    fireworks-seconds: 12
+    shop-discount: 10
+    sell-bonus: 8
+    gift:
+      money: 500
+      keys: { vote: 1 }
+      items:
+        - { material: COOKIE, amount: 16 }
+        - { material: CAKE, amount: 1 }
+    shop:
+      - { material: COOKIE, price: 10 }
+      - { material: CAKE, price: 120 }
+      - { material: LANTERN, price: 60 }
+  deepavali:
+    name: '<gold><bold>Deepavali'
+    greeting: '<gold>Happy Deepavali! <yellow>Claim your festival gift with /gift.'
+    scoreboard-title: '<gradient:#ff8c00:#ff2fa0><bold>DEEPAVALI SMP'
+    icon: CANDLE
+    bar-color: YELLOW
+    particle: FLAME
+    colors: ['#ff8c00', '#ff2fa0', '#ffe600']
+    fireworks-seconds: 10
+    shop-discount: 10
+    sell-bonus: 8
+    gift:
+      money: 500
+      keys: { vote: 1 }
+      items:
+        - { material: CANDLE, amount: 8 }
+        - { material: GLOWSTONE, amount: 8 }
+        - { material: GOLDEN_CARROT, amount: 8 }
+    shop:
+      - { material: CANDLE, price: 25 }
+      - { material: GLOWSTONE, price: 50 }
+      - { material: PINK_DYE, price: 10 }
+  halloween:
+    name: '<gold><bold>Halloween'
+    greeting: '<gold>Happy Halloween! <gray>Trick or treat with /gift.'
+    scoreboard-title: '<gradient:#ff7a00:#7b2cbf><bold>SPOOKY SMP'
+    icon: JACK_O_LANTERN
+    bar-color: PURPLE
+    particle: SOUL_FIRE_FLAME
+    colors: ['#ff7a00', '#7b2cbf']
+    fireworks-seconds: 0
+    shop-discount: 5
+    sell-bonus: 10
+    gift:
+      money: 310
+      keys: { vote: 1 }
+      items:
+        - { material: PUMPKIN_PIE, amount: 8 }
+        - { material: JACK_O_LANTERN, amount: 4 }
+    shop:
+      - { material: CARVED_PUMPKIN, price: 40 }
+      - { material: JACK_O_LANTERN, price: 60 }
+      - { material: COBWEB, price: 30 }
+  christmas:
+    name: '<red><bold>Christmas'
+    greeting: '<red>Merry <green>Christmas! <white>Open your present with /gift.'
+    scoreboard-title: '<gradient:#ff3b3b:#2ecc71><bold>XMAS SMP'
+    icon: SPRUCE_SAPLING
+    bar-color: WHITE
+    particle: SNOWFLAKE
+    colors: ['#ff3b3b', '#2ecc71', '#ffffff']
+    fireworks-seconds: 20
+    shop-discount: 15
+    sell-bonus: 10
+    gift:
+      money: 500
+      keys: { vote: 2 }
+      items:
+        - { material: COOKIE, amount: 16 }
+        - { material: SNOWBALL, amount: 16 }
+        - { material: CAKE, amount: 1 }
+    shop:
+      - { material: SNOW_BLOCK, price: 15 }
+      - { material: SPRUCE_SAPLING, price: 20 }
+      - { material: COOKIE, price: 10 }
+  new-year:
+    name: '<aqua><bold>New Year'
+    greeting: '<aqua>Happy New Year! <white>Claim your gift with /gift.'
+    scoreboard-title: '<gradient:#00c6ff:#f9d423><bold>NEW YEAR SMP'
+    icon: FIREWORK_ROCKET
+    bar-color: BLUE
+    particle: FIREWORK
+    colors: ['#00c6ff', '#f9d423', '#ff4ecd']
+    fireworks-seconds: 5
+    shop-discount: 10
+    sell-bonus: 10
+    gift:
+      money: 1000
+      keys: { vote: 1 }
+      items:
+        - { material: FIREWORK_ROCKET, amount: 16 }
+    shop:
+      - { material: FIREWORK_ROCKET, price: 15 }

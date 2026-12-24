@@ -26,6 +26,7 @@ public final class ConfigManager {
         VALUES("values.yml", true),
         RULES("rules.yml", false),
         KIT("kit.yml", false),
+        SEASONS("seasons.yml", false),
         SHOP("shop.yml", false),
         SHARD_SHOP("shardshop.yml", false),
         CRATES("crates.yml", false),

@@ -13,6 +13,7 @@ import dev.smpcore.economy.PriceService;
 import dev.smpcore.hud.HudFeature;
 import dev.smpcore.info.KitFeature;
 import dev.smpcore.info.RulesFeature;
+import dev.smpcore.season.SeasonFeature;
 import dev.smpcore.hud.RankFeature;
 import dev.smpcore.item.lore.LoreModule;
 import dev.smpcore.item.shard.ShardItemFeature;
@@ -91,6 +92,7 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
     private TeamFeature teams;
     private HudFeature hud;
     private RankFeature ranks;
+    private SeasonFeature seasons;
 
     @Override
     public void onEnable() {
@@ -192,6 +194,7 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
         teams = new TeamFeature(this);
         hud = new HudFeature(this);
         ranks = new RankFeature(this);
+        seasons = new SeasonFeature(this);
         return List.of(
                 // Teams and the combat tag come first: other modules ask about them.
                 teams,
@@ -222,6 +225,7 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
                 new PortalFeature(this),
                 new RulesFeature(this),
                 new KitFeature(this),
+                seasons,
                 ranks,
                 hud);
     }
@@ -331,6 +335,10 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
 
     public ShardItems shardItems() {
         return shardItems;
+    }
+
+    public SeasonFeature seasons() {
+        return seasons;
     }
 
     public RankFeature ranks() {

@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.smpcore"
-version = "1.6.0"
+version = "1.7.0"
 description = "All-in-one survival SMP core for PaperMC"
 
 val paperVersion = "26.3.build.277-stable"

@@ -84,7 +84,7 @@ public final class HudFeature implements Module, Listener {
             }
             return;
         }
-        Component title = plugin.text().render(player, config.getString("title", "<gold>SMP"));
+        Component title = plugin.text().render(player, plugin.seasons().scoreboardTitle(config.getString("title", "<gold>SMP")));
         if (objective == null) {
             objective = board.registerNewObjective(SIDEBAR, Criteria.DUMMY, title);
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);

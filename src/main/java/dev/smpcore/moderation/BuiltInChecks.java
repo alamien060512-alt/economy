@@ -86,6 +86,8 @@ final class BuiltInChecks implements Listener {
         return !setting("enabled", true)
                 || player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
                 || player.hasPermission("core.anticheat.bypass")
+                // Two anti-cheats correcting the same movement would fight each other.
+                || setting("defer-to-grim", true) && plugin.getServer().getPluginManager().isPluginEnabled("GrimAC")
                 // Bedrock movement and aiming differ too much for these checks.
                 || setting("skip-bedrock", true) && Bedrock.is(player);
     }

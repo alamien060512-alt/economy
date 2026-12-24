@@ -95,6 +95,27 @@ public final class ShopFeature extends BaseCommand implements Module {
         return new Offer(material, cents);
     }
 
+    /** The price right now, with any seasonal discount but never low enough to resell at a profit. */
+    private long price(Offer offer) {
+        if (!plugin.seasons().active()) {
+            return offer.cents();
+        }
+        long discounted = Math.round(offer.cents() * (1 - plugin.seasons().shopDiscount() / 100));
+        return Math.max(discounted, (long) (plugin.prices().sellCents(offer.material()) * 1.05) + 1);
+    }
+
+    private Category seasonal() {
+        List<Offer> offers = new ArrayList<>();
+        for (Object entry : plugin.seasons().shopItems()) {
+            Offer offer = offer(entry);
+            if (offer != null) {
+                offers.add(offer);
+            }
+        }
+        return offers.isEmpty() ? null : new Category(plugin.seasons().displayName(), "<dark_gray>Seasonal Shop",
+                plugin.seasons().icon(), 22, offers);
+    }
+
     @Override
     protected boolean run(CommandSender sender, String command, String[] args) {
         Player player = requirePlayer(sender);
@@ -108,6 +129,12 @@ public final class ShopFeature extends BaseCommand implements Module {
 
         MainMenu(Player player) {
             super(rows, Text.mm(title));
+            Category seasonal = seasonal();
+            if (seasonal != null) {
+                button(seasonal.slot(), Items.icon(seasonal.icon(), seasonal.displayName(),
+                                "<gold>Limited seasonal items", "<gray>Click to browse"),
+                        click -> plugin.menus().open(player, new CategoryMenu(player, seasonal, 0)));
+            }
             for (Category category : categories) {
                 button(category.slot(), Items.icon(category.icon(), category.displayName(), "<gray>Click to browse"),
                         click -> plugin.menus().open(player, new CategoryMenu(player, category, 0)));
@@ -137,7 +164,7 @@ public final class ShopFeature extends BaseCommand implements Module {
             for (int i = start; i < Math.min(start + PER_PAGE, size); i++) {
                 Offer offer = category.items().get(i);
                 button(first + i - start, Items.icon(ItemStack.of(offer.material()), null, List.of(
-                        Items.line("<gray>Buy Price: <green>" + Formats.money(offer.cents())),
+                        Items.line("<gray>Buy Price: <green>" + Formats.money(price(offer))),
                         Items.line("<yellow>Click to buy"))),
                         click -> choose(player, category, offer, click));
             }
@@ -172,7 +199,7 @@ public final class ShopFeature extends BaseCommand implements Module {
             ItemStack shown = ItemStack.of(offer.material(), Math.min(amount, offer.material().getMaxStackSize()));
             button(13, Items.icon(shown, null, List.of(
                     Items.line("<gray>Amount: <white>" + amount),
-                    Items.line("<gray>Total: <green>" + Formats.money(offer.cents() * amount)))), null);
+                    Items.line("<gray>Total: <green>" + Formats.money(price(offer) * amount)))), null);
             // Set to 1, remove 10, remove 1 on the left; add 1, add 10, set to the maximum on the right.
             adjust(9, Material.RED_STAINED_GLASS_PANE, "<red>Set to 1", 1, amount > 1);
             adjust(10, Material.RED_STAINED_GLASS_PANE, "<red>-10", amount - 10, amount > 10);
@@ -184,7 +211,7 @@ public final class ShopFeature extends BaseCommand implements Module {
             button(21, Items.icon(Material.RED_STAINED_GLASS, "<red>Cancel"),
                     click -> plugin.menus().open(player, new CategoryMenu(player, category, 0)));
             button(23, Items.icon(Material.LIME_STAINED_GLASS, "<green>Confirm",
-                    "<gray>Pay <green>" + Formats.money(offer.cents() * amount)),
+                    "<gray>Pay <green>" + Formats.money(price(offer) * amount)),
                     click -> buy(player, offer, amount));
         }
 
@@ -224,7 +251,7 @@ public final class ShopFeature extends BaseCommand implements Module {
         if (!plugin.actionLock().acquire(id)) {
             return;
         }
-        long cost = offer.cents() * amount;
+        long cost = price(offer) * amount;
         plugin.tasks().then(plugin.economy().execute(ledger -> {
             ledger.withdraw(id, cost);
             ledger.stat(id, Stat.MARKET_PURCHASES, 1);

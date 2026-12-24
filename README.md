@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.6.0
+Version 1.7.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.6.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.7.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.6.0.jar`.
+The jar is written to `build/libs/SMPCore-1.7.0.jar`.
 
 ## Configuration
 
@@ -143,6 +143,14 @@ Install Geyser and Floodgate. Menus work with single taps, typed input opens as 
 ## Rules and starter kit
 
 `/rules` (or `/rule`) shows `rules.yml`. New players get `kit.yml` on first join and can claim it again with `/kit`.
+
+## Seasons
+
+`/season <chinese-new-year|eid-fitr|deepavali|halloween|christmas|new-year|off>` (op or `core.season.admin`), or click one in `/season`. A season adds a greeting bar, a sidebar title, particles and fireworks around spawn, a `/shop` discount and extra shop items, a selling bonus, `/gift` once a day and `/celebrate`. Edit `seasons.yml`.
+
+## Using GrimAC
+
+Put GrimAC in `plugins/` next to SMPCore. Its alerts appear in `/sus`, and SMPCore's own movement and combat checks step aside.
 
 ## Command portals
 

@@ -155,3 +155,5 @@ anticheat:
   max-speed: 11
   # Movement and combat checks skip Bedrock players, whose clients behave differently.
   skip-bedrock: true
+  # With GrimAC installed, leave movement and combat to it. X-ray and crystal checks stay on.
+  defer-to-grim: true

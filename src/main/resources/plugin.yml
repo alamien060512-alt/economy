@@ -242,6 +242,19 @@ commands:
     usage: /<command>
     permission: core.utility
 
+  season:
+    description: Seasonal events
+    usage: /<command> [name|off]
+    permission: core.social
+  gift:
+    description: Claim the daily seasonal gift
+    usage: /<command>
+    permission: core.social
+  celebrate:
+    description: Launch a seasonal firework at spawn
+    usage: /<command>
+    permission: core.social
+
 permissions:
   core.economy:
     description: 'Balance, pay, playtime and leaderboards'
@@ -330,6 +343,9 @@ permissions:
   core.anticheat.bypass:
     description: 'Skip the built-in anti-cheat'
     default: false
+  core.season.admin:
+    description: 'Change the seasonal theme'
+    default: op
   core.admin:
     description: 'All administrative permissions'
     default: op
@@ -345,3 +361,4 @@ permissions:
       core.spawn.admin: true
       core.sus.staff: true
       core.portal.admin: true
+      core.season.admin: true

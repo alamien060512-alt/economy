@@ -39,6 +39,8 @@ public final class PriceService {
     private final Map<ShardItemType, Long> shardLifetimes = new EnumMap<>(ShardItemType.class);
     private final Map<String, Long> spawnerValues = new HashMap<>();
     private final long enchantmentBonus;
+    /** A seasonal multiplier on what the server pays. */
+    private volatile double sellFactor = 1;
 
     public PriceService(ConfigurationSection prices, ConfigurationSection values, ConfigurationSection shardShop,
                         Iterator<Recipe> recipes) {
@@ -150,7 +152,12 @@ public final class PriceService {
 
     /** The price of one unmodified item. */
     public long sellCents(Material material) {
-        return sell.getOrDefault(material, 0L);
+        return Math.round(sell.getOrDefault(material, 0L) * sellFactor);
+    }
+
+    /** Raises every material price by up to a quarter. Shard items and spawners are not affected. */
+    public void setSellBonus(double percent) {
+        sellFactor = 1 + Math.clamp(percent, 0, 25) / 100;
     }
 
     /** What the server pays for this whole stack, or 0 if it will not buy it. */
