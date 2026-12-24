@@ -1,5 +1,6 @@
 package dev.smpcore.market;
 
+import dev.smpcore.util.Bedrock;
 import dev.smpcore.Module;
 import dev.smpcore.SMPCorePlugin;
 import dev.smpcore.command.BaseCommand;
@@ -198,6 +199,11 @@ public final class ShopFeature extends BaseCommand implements Module {
     }
 
     private void choose(Player player, Category category, Offer offer, ClickType click) {
+        // Bedrock cannot tell left from right, so every tap opens the buy screen there.
+        if (Bedrock.is(player)) {
+            plugin.menus().open(player, new BuyMenu(player, category, offer));
+            return;
+        }
         switch (click) {
             case LEFT, SHIFT_LEFT -> plugin.menus().open(player, new BuyMenu(player, category, offer));
             case RIGHT, SHIFT_RIGHT -> Messages.send(player,

@@ -232,6 +232,16 @@ commands:
     usage: '/settings'
     permission: core.social
 
+  rules:
+    description: Show the server rules
+    usage: /<command>
+    aliases: [rule]
+    permission: core.social
+  kit:
+    description: Claim the starter kit
+    usage: /<command>
+    permission: core.utility
+
 permissions:
   core.economy:
     description: 'Balance, pay, playtime and leaderboards'
@@ -317,6 +327,9 @@ permissions:
   core.portal.admin:
     description: 'Manage command portals'
     default: op
+  core.anticheat.bypass:
+    description: 'Skip the built-in anti-cheat'
+    default: false
   core.admin:
     description: 'All administrative permissions'
     default: op

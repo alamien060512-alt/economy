@@ -17,6 +17,10 @@ ranks:
   tab-list: true
   chat: true
 
+crates:
+  # Particles around crate blocks while players are near.
+  idle-particles: true
+
 placeholders:
   leaderboard-refresh-seconds: 30
 
@@ -141,3 +145,13 @@ anticheat:
   min-crystal-interval-millis: 40
   min-totem-reequip-millis: 80
   flight-airborne-ticks: 60
+  # The built-in checks. GrimAC is more thorough if you want serious protection.
+  enabled: true
+  # Undo impossible movement and hits, not just alert staff.
+  setback: true
+  # Kick after this many violations within a minute. 0 never kicks.
+  kick-after-flags: 0
+  # Blocks a second on foot before speed boosts and ice.
+  max-speed: 11
+  # Movement and combat checks skip Bedrock players, whose clients behave differently.
+  skip-bedrock: true

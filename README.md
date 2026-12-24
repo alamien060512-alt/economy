@@ -3,7 +3,7 @@
 An all-in-one survival SMP plugin for PaperMC: economy, markets, bounties, virtual-drop spawners, crates,
 timed shard gear, teleports, teams, PvP rules, moderation, friends and settings.
 
-Version 1.5.0
+Version 1.6.0
 
 ## Requirements
 
@@ -19,7 +19,7 @@ HikariCP and the SQLite driver are downloaded by the server on first start. No d
 
 ## Install
 
-1. Build the jar (below) or take `SMPCore-1.5.0.jar`.
+1. Build the jar (below) or take `SMPCore-1.6.0.jar`.
 2. Put it in `plugins/`, along with PacketEvents if you want the features that need it.
 3. Start the server once. Configuration is written to `plugins/SMPCore/`.
 4. In game, set up the server locations:
@@ -36,7 +36,7 @@ With JDK 25 installed:
 ./gradlew build
 ```
 
-The jar is written to `build/libs/SMPCore-1.5.0.jar`.
+The jar is written to `build/libs/SMPCore-1.6.0.jar`.
 
 ## Configuration
 
@@ -131,6 +131,18 @@ Every survival item can be sold. A `sell-price` in `prices.yml` wins, then `valu
 ## Ranks
 
 With LuckPerms installed, each player's prefix shows in chat and the tab list, and higher group weights sort higher. Set them with `/lp group <group> meta setprefix 100 "&a[VIP] "` and `/lp group <group> setweight 10`. The `ranks` section of `config.yml` turns either off.
+
+## Anti-cheat
+
+The built-in checks cover speed, flight, no-fall, reach, hitting behind you, autoclicking, x-ray, crystals and totems. They alert staff and undo impossible movement and hits; `anticheat` in `config.yml` sets this, and `kick-after-flags` turns on kicking. They are heuristics, so add GrimAC if you want thorough protection.
+
+## Bedrock players
+
+Install Geyser and Floodgate. Menus work with single taps, typed input opens as a Bedrock form, and movement and combat checks skip Bedrock players.
+
+## Rules and starter kit
+
+`/rules` (or `/rule`) shows `rules.yml`. New players get `kit.yml` on first join and can claim it again with `/kit`.
 
 ## Command portals
 

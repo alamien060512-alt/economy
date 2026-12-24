@@ -1,0 +1,26 @@
+# /rules. Up to 45 rules; text accepts MiniMessage.
+title: '<dark_gray>Server Rules'
+rules:
+  - name: '<red>1. No cheating'
+    lines:
+      - '<gray>Hacked clients, x-ray, macros and'
+      - '<gray>bots get you banned.'
+  - name: '<gold>2. Be respectful'
+    lines:
+      - '<gray>No hate speech, harassment'
+      - '<gray>or spam.'
+  - name: '<yellow>3. No exploiting bugs'
+    lines:
+      - '<gray>Report bugs to staff instead'
+      - '<gray>of using them.'
+  - name: '<green>4. No advertising'
+    lines:
+      - '<gray>Do not promote other servers.'
+  - name: '<aqua>5. One account each'
+    lines:
+      - '<gray>No alt accounts to farm money'
+      - '<gray>or shards.'
+  - name: '<light_purple>6. Listen to staff'
+    lines:
+      - '<gray>Staff decisions are final. Use'
+      - '<gray>/report to report a player.'

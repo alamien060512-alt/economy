@@ -1,0 +1,16 @@
+# The starter kit: given on a player's first join, and again with /kit after the cooldown.
+give-on-first-join: true
+# 0 lets /kit be claimed only once.
+cooldown-hours: 24
+items:
+  - { material: STONE_SWORD }
+  - { material: STONE_PICKAXE }
+  - { material: STONE_AXE }
+  - { material: STONE_SHOVEL }
+  - { material: LEATHER_HELMET }
+  - { material: LEATHER_CHESTPLATE }
+  - { material: LEATHER_LEGGINGS }
+  - { material: LEATHER_BOOTS }
+  - { material: BREAD, amount: 16 }
+  - { material: TORCH, amount: 32 }
+  - { material: OAK_BOAT }

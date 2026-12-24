@@ -90,7 +90,7 @@ public final class SusService {
     public void alert(String target, String message,
                       net.kyori.adventure.text.minimessage.tag.resolver.TagResolver... resolvers) {
         // Player names are restricted to word characters; anything else gets no clickable buttons.
-        String buttons = target.matches("[A-Za-z0-9_]{1,16}")
+        String buttons = target.matches("[.*]?[A-Za-z0-9_]{1,16}")
                 ? " <click:run_command:'/sus " + target + "'><aqua>[Inspect]</aqua></click>"
                 + " <click:run_command:'/sus tp " + target + "'><light_purple>[Teleport]</light_purple></click>"
                 : "";

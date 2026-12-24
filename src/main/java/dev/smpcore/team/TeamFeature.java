@@ -1,5 +1,6 @@
 package dev.smpcore.team;
 
+import dev.smpcore.menu.ConfirmMenu;
 import dev.smpcore.Module;
 import dev.smpcore.SMPCorePlugin;
 import dev.smpcore.command.BaseCommand;
@@ -20,7 +21,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.sql.Connection;
@@ -526,6 +526,29 @@ public final class TeamFeature extends BaseCommand implements Module, Listener {
         });
     }
 
+    private final class MemberMenu extends Menu {
+
+        MemberMenu(Player viewer, KnownPlayer target) {
+            super(3, Text.mm("<dark_aqua>Manage " + target.name()));
+            button(10, Items.icon(Material.EMERALD, "<green>Promote"), click -> {
+                viewer.closeInventory();
+                changeRank(viewer, target, true);
+            });
+            button(12, Items.icon(Material.REDSTONE, "<yellow>Demote"), click -> {
+                viewer.closeInventory();
+                changeRank(viewer, target, false);
+            });
+            button(14, Items.icon(Material.BARRIER, "<red>Kick from team"), click ->
+                    plugin.menus().open(viewer, new ConfirmMenu("<dark_red>Kick " + target.name() + "?",
+                            Items.head(target.uuid(), target.name(), Items.line("<white>" + target.name()), List.of()),
+                            "<red><bold>Kick", () -> {
+                                viewer.closeInventory();
+                                kick(viewer, target);
+                            }, () -> menu(viewer))));
+            button(16, Items.icon(Material.ARROW, "<gray>Back"), click -> menu(viewer));
+        }
+    }
+
     private final class TeamMenu extends Menu {
 
         TeamMenu(Player viewer, Team team, Map<UUID, String> names) {
@@ -539,20 +562,13 @@ public final class TeamFeature extends BaseCommand implements Module, Listener {
                 List<Component> lore = new ArrayList<>();
                 lore.add(Items.line("<gray>Rank: <yellow>" + members.get(i).getValue().name()));
                 lore.add(Items.line(plugin.getServer().getPlayer(id) != null ? "<green>Online" : "<red>Offline"));
-                if (leader && !id.equals(viewer.getUniqueId())) {
-                    lore.add(Items.line("<yellow>Left: promote  Right: demote"));
-                    lore.add(Items.line("<red>Shift-right: kick"));
+                boolean manageable = leader && !id.equals(viewer.getUniqueId());
+                if (manageable) {
+                    lore.add(Items.line("<yellow>Click to manage"));
                 }
                 button(i, Items.head(id, name, Items.line("<white>" + name), lore), click -> {
-                    KnownPlayer target = new KnownPlayer(id, name);
-                    if (!leader || id.equals(viewer.getUniqueId())) {
-                        return;
-                    }
-                    viewer.closeInventory();
-                    if (click == ClickType.SHIFT_RIGHT) {
-                        kick(viewer, target);
-                    } else if (click == ClickType.LEFT || click == ClickType.RIGHT) {
-                        changeRank(viewer, target, click == ClickType.LEFT);
+                    if (manageable) {
+                        plugin.menus().open(viewer, new MemberMenu(viewer, new KnownPlayer(id, name)));
                     }
                 });
             }

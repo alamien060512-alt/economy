@@ -1,5 +1,12 @@
 package dev.smpcore.moderation;
 
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.Location;
+import dev.smpcore.util.Text;
+import dev.smpcore.util.Bedrock;
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import dev.smpcore.SMPCorePlugin;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -35,8 +42,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Lightweight heuristics for servers without a dedicated anti-cheat. They only raise suspicion and
- * alert staff; nothing here moves or punishes a player.
+ * The built-in anti-cheat: heuristics that alert staff, undo impossible movement and hits, and can kick
+ * repeat offenders. A dedicated anti-cheat is more thorough.
  */
 final class BuiltInChecks implements Listener {
 
@@ -50,6 +57,14 @@ final class BuiltInChecks implements Listener {
         private long movedExemptUntil;
         private long crystalPlaced;
         private long totemPopped;
+        private final Deque<Long> violations = new ArrayDeque<>();
+        private Location windowStart;
+        private long windowStarted;
+        private double travelled;
+        private int fast;
+        private Location safe;
+        private long iceUntil;
+        private int fakeGround;
     }
 
     private final SMPCorePlugin plugin;
@@ -63,17 +78,89 @@ final class BuiltInChecks implements Listener {
         return states.computeIfAbsent(player.getUniqueId(), id -> new State());
     }
 
-    private static boolean exempt(Player player) {
-        return player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR;
+    private boolean setting(String key, boolean fallback) {
+        return plugin.configs().main().getBoolean("anticheat." + key, fallback);
+    }
+
+    private boolean exempt(Player player) {
+        return !setting("enabled", true)
+                || player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
+                || player.hasPermission("core.anticheat.bypass")
+                // Bedrock movement and aiming differ too much for these checks.
+                || setting("skip-bedrock", true) && Bedrock.is(player);
+    }
+
+    /** Flags, and kicks after too many violations within a minute if that is turned on. */
+    private void violation(Player player, String check, String details, int weight) {
+        plugin.sus().flag(player, "Core", check, details, weight);
+        int limit = plugin.configs().main().getInt("anticheat.kick-after-flags", 0);
+        if (limit <= 0) {
+            return;
+        }
+        Deque<Long> violations = state(player).violations;
+        long now = System.currentTimeMillis();
+        violations.addLast(now);
+        while (!violations.isEmpty() && now - violations.peekFirst() > 60_000) {
+            violations.removeFirst();
+        }
+        if (violations.size() >= limit) {
+            violations.clear();
+            // Kicking from inside a movement or attack event waits a tick.
+            plugin.getServer().getScheduler().runTask(plugin,
+                    () -> player.kick(Text.mm("<red>Kicked by the anti-cheat: " + check)));
+        }
+    }
+
+    private void setback(Player player, Location to) {
+        if (setting("setback", true) && to != null && to.getWorld().equals(player.getWorld())) {
+            Location back = to.clone();
+            back.setYaw(player.getLocation().getYaw());
+            back.setPitch(player.getLocation().getPitch());
+            plugin.getServer().getScheduler().runTask(plugin, () -> player.teleport(back));
+        }
+    }
+
+    /** Forgets movement history, so server-made motion is not mistaken for cheating. */
+    private void excuse(Player player, long millis) {
+        State state = state(player);
+        state.movedExemptUntil = Math.max(state.movedExemptUntil, System.currentTimeMillis() + millis);
+        state.windowStart = null;
+        state.airborne = 0;
+        state.fast = 0;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVelocity(PlayerVelocityEvent event) {
+        excuse(event.getPlayer(), 2500);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        excuse(event.getPlayer(), 1500);
+        state(event.getPlayer()).safe = null;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        excuse(event.getPlayer(), 3000);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        excuse(event.getPlayer(), 3000);
+        state(event.getPlayer()).safe = null;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent event) {
         Player player = event.getPlayer();
         if (exempt(player)) {
             return;
         }
-        click(player);
+        if (click(player) && setting("setback", true)) {
+            event.setCancelled(true);
+            return;
+        }
         var weapon = player.getInventory().getItemInMainHand();
         // Spears and other weapons with their own reach are legitimate.
         if (Tag.ITEMS_SPEARS.isTagged(weapon.getType()) || weapon.hasData(DataComponentTypes.ATTACK_RANGE)) {
@@ -89,7 +176,16 @@ final class BuiltInChecks implements Listener {
         double allowed = plugin.configs().main().getDouble("anticheat.max-reach", 3.5)
                 + Math.max(0, (range == null ? 3 : range.getValue()) - 3);
         if (reach > allowed) {
-            plugin.sus().flag(player, "Core", "Reach", String.format("%.2f blocks", reach), 4);
+            violation(player, "Reach", String.format("%.2f blocks", reach), 4);
+            event.setCancelled(setting("setback", true));
+            return;
+        }
+        Vector toTarget = box.getCenter().subtract(eye);
+        // Nobody can hit something behind them; very close targets give unreliable angles.
+        if (reach > 1.5 && toTarget.lengthSquared() > 0
+                && player.getEyeLocation().getDirection().angle(toTarget) > Math.toRadians(100)) {
+            violation(player, "KillAura", "hit a target behind them", 6);
+            event.setCancelled(setting("setback", true));
         }
     }
 
@@ -100,7 +196,8 @@ final class BuiltInChecks implements Listener {
         }
     }
 
-    private void click(Player player) {
+    /** Records a click and says whether it was over the limit. */
+    private boolean click(Player player) {
         Deque<Long> attacks = state(player).attacks;
         long now = System.currentTimeMillis();
         attacks.addLast(now);
@@ -109,15 +206,19 @@ final class BuiltInChecks implements Listener {
         }
         int limit = plugin.configs().main().getInt("anticheat.max-cps", 20);
         if (attacks.size() > limit) {
-            plugin.sus().flag(player, "Core", "AutoClicker", attacks.size() + " CPS", 3);
+            violation(player, "AutoClicker", attacks.size() + " CPS", 3);
             attacks.clear();
+            return true;
         }
+        return false;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMine(BlockBreakEvent event) {
         Player player = event.getPlayer();
-        if (exempt(player)) {
+        // Bedrock players can use x-ray packs too, so only the game mode and bypass matter here.
+        if (!setting("enabled", true) || player.getGameMode() == GameMode.CREATIVE
+                || player.hasPermission("core.anticheat.bypass")) {
             return;
         }
         State state = state(player);
@@ -149,7 +250,7 @@ final class BuiltInChecks implements Listener {
     private void ratio(Player player, String ore, int found, int total, String key, double fallback) {
         double ratio = (double) found / total;
         if (ratio > plugin.configs().main().getDouble("anticheat.xray." + key, fallback)) {
-            plugin.sus().flag(player, "Core", "X-Ray",
+            violation(player, "X-Ray",
                     ore + " " + found + "/" + total + String.format(" (%.1f%%)", ratio * 100), 10);
         }
     }
@@ -168,24 +269,79 @@ final class BuiltInChecks implements Listener {
         State state = state(player);
         long now = System.currentTimeMillis();
         if (exempt(player) || player.getAllowFlight() || player.isGliding() || player.isRiptiding()
-                || player.isSwimming() || player.isInsideVehicle() || player.isClimbing()
+                || player.isSwimming() || player.isInWater() || player.isInsideVehicle() || player.isClimbing()
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
-                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) {
-            state.airborne = 0;
-            state.movedExemptUntil = now + 3000;
+                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)
+                || Tag.ITEMS_SPEARS.isTagged(player.getInventory().getItemInMainHand().getType())) {
+            excuse(player, 3000);
             return;
         }
-        // Falling, knockback and recent elytra or vehicle use are not hovering.
-        boolean falling = event.getTo().getY() - event.getFrom().getY() < -0.08;
-        if (falling || now < state.movedExemptUntil || player.getNoDamageTicks() > 0 || supported(player)) {
+        if (now < state.movedExemptUntil) {
+            return;
+        }
+        speed(player, state, event.getFrom(), event.getTo(), now);
+
+        double rise = event.getTo().getY() - event.getFrom().getY();
+        boolean supported = supported(player);
+        if (supported) {
+            state.safe = event.getTo().clone();
+            state.airborne = 0;
+            state.fakeGround = 0;
+            return;
+        }
+        // A client claiming to stand on nothing is trying to avoid fall damage.
+        @SuppressWarnings("deprecation")
+        boolean claimsGround = player.isOnGround();
+        if (claimsGround && rise < -0.3 && ++state.fakeGround > 4) {
+            violation(player, "NoFall", "claimed to land in mid-air", 4);
+            state.fakeGround = 0;
+        }
+        // Falling and recent knockback are not hovering.
+        if (rise < -0.08 || player.getNoDamageTicks() > 0) {
             state.airborne = 0;
             return;
         }
         int limit = Math.max(20, plugin.configs().main().getInt("anticheat.flight-airborne-ticks", 60));
         if (++state.airborne > limit) {
-            plugin.sus().flag(player, "Core", "Flight", state.airborne + " moves without support", 6);
+            violation(player, "Flight", state.airborne + " moves without support", 6);
+            setback(player, state.safe);
             state.airborne = 0;
         }
+    }
+
+    /** Averages ground speed over a second and acts after three fast seconds in a row. */
+    private void speed(Player player, State state, Location from, Location to, long now) {
+        for (int depth = 1; depth <= 2; depth++) {
+            if (Tag.ICE.isTagged(to.getBlock().getRelative(0, -depth, 0).getType())) {
+                state.iceUntil = now + 3000;
+            }
+        }
+        if (state.windowStart == null || !state.windowStart.getWorld().equals(to.getWorld())
+                || now - state.windowStarted > 2000) {
+            state.windowStart = from.clone();
+            state.windowStarted = now;
+            state.travelled = 0;
+        }
+        state.travelled += Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+        long elapsed = now - state.windowStarted;
+        if (elapsed < 1000) {
+            return;
+        }
+        AttributeInstance attribute = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        // 0.13 is the sprinting value; speed effects and boots raise it.
+        double boost = attribute == null ? 1 : Math.max(1, attribute.getValue() / 0.13);
+        double limit = plugin.configs().main().getDouble("anticheat.max-speed", 11) * boost
+                * (now < state.iceUntil ? 2.2 : 1);
+        double speed = state.travelled * 1000 / elapsed;
+        state.fast = speed > limit ? state.fast + 1 : 0;
+        if (state.fast >= 3) {
+            violation(player, "Speed", String.format("%.1f blocks a second", speed), 5);
+            setback(player, state.windowStart);
+            state.fast = 0;
+        }
+        state.windowStart = to.clone();
+        state.windowStarted = now;
+        state.travelled = 0;
     }
 
     /** Whether anything near the player's feet could be holding them up. */
@@ -221,7 +377,7 @@ final class BuiltInChecks implements Listener {
             long millis = (System.nanoTime() - state.crystalPlaced) / 1_000_000;
             if (state.crystalPlaced != 0
                     && millis < plugin.configs().main().getLong("anticheat.min-crystal-interval-millis", 40)) {
-                plugin.sus().flag(player, "Core", "FastCrystal", "placed and hit in " + millis + "ms", 3);
+                violation(player, "FastCrystal", "placed and hit in " + millis + "ms", 3);
             }
             state.crystalPlaced = 0;
         }
@@ -247,7 +403,7 @@ final class BuiltInChecks implements Listener {
         long millis = (System.nanoTime() - state.totemPopped) / 1_000_000;
         state.totemPopped = 0;
         if (millis < plugin.configs().main().getLong("anticheat.min-totem-reequip-millis", 80)) {
-            plugin.sus().flag(event.getPlayer(), "Core", "AutoTotem", "re-equipped in " + millis + "ms", 5);
+            violation(event.getPlayer(), "AutoTotem", "re-equipped in " + millis + "ms", 5);
         }
     }
 

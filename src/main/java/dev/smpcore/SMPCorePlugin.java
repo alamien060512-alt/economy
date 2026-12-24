@@ -11,6 +11,8 @@ import dev.smpcore.economy.EconomyCommands;
 import dev.smpcore.economy.EconomyService;
 import dev.smpcore.economy.PriceService;
 import dev.smpcore.hud.HudFeature;
+import dev.smpcore.info.KitFeature;
+import dev.smpcore.info.RulesFeature;
 import dev.smpcore.hud.RankFeature;
 import dev.smpcore.item.lore.LoreModule;
 import dev.smpcore.item.shard.ShardItemFeature;
@@ -218,6 +220,8 @@ public final class SMPCorePlugin extends JavaPlugin implements Listener {
                 new StatFeature(this),
                 new SettingsFeature(this),
                 new PortalFeature(this),
+                new RulesFeature(this),
+                new KitFeature(this),
                 ranks,
                 hud);
     }

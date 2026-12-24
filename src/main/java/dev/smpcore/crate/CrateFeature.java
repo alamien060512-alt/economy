@@ -17,7 +17,10 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Color;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.Particle;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -64,6 +67,8 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
     /** How many running animations hold each lid open. */
     private final Map<BlockKey, Integer> openLids = new HashMap<>();
     private BukkitTask automaticKeyAll;
+    private BukkitTask particles;
+    private int frame;
 
     public CrateFeature(SMPCorePlugin plugin) {
         super(plugin);
@@ -75,6 +80,7 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
         loadBlocks();
         register("crate", "crateadmin", "keyall");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        particles = plugin.getServer().getScheduler().runTaskTimer(plugin, this::idleParticles, 20L, 3L);
         ConfigurationSection config = plugin.configs().main();
         if (config.getBoolean("keyall.automatic.enabled")) {
             Crate crate = crate(config.getString("keyall.automatic.crate", "vote"));
@@ -91,6 +97,9 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
 
     @Override
     public void disable() {
+        if (particles != null) {
+            particles.cancel();
+        }
         if (automaticKeyAll != null) {
             automaticKeyAll.cancel();
         }
@@ -180,6 +189,62 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
         }).join());
     }
 
+    // Effects
+
+    /** The crates.yml color of a crate, or one picked from its id. */
+    private Color color(String id) {
+        String text = plugin.configs().get(ConfigFile.CRATES).getString("crates." + id + ".color", "");
+        if (text.matches("#[0-9a-fA-F]{6}")) {
+            return Color.fromRGB(Integer.parseInt(text.substring(1), 16));
+        }
+        return switch (id) {
+            case "vote" -> Color.fromRGB(0x55FF55);
+            case "shard" -> Color.fromRGB(0xC855FF);
+            case "mythic" -> Color.fromRGB(0xFFAA00);
+            default -> Color.fromRGB(0x55FFFF);
+        };
+    }
+
+    /** A turning double ring around each crate that someone is close enough to see. */
+    private void idleParticles() {
+        if (!plugin.configs().main().getBoolean("crates.idle-particles", true)) {
+            return;
+        }
+        frame++;
+        blocks.forEach((key, id) -> {
+            World world = plugin.getServer().getWorld(key.world());
+            if (world == null || !world.isChunkLoaded(key.x() >> 4, key.z() >> 4)) {
+                return;
+            }
+            Location center = new Location(world, key.x() + 0.5, key.y(), key.z() + 0.5);
+            if (world.getNearbyPlayers(center, 24).isEmpty()) {
+                return;
+            }
+            Particle.DustOptions dust = new Particle.DustOptions(color(id), 1.0f);
+            double height = 0.2 + (frame % 20) * 0.06;
+            for (int arm = 0; arm < 2; arm++) {
+                double angle = frame * 0.35 + arm * Math.PI;
+                world.spawnParticle(Particle.DUST, center.clone().add(Math.cos(angle) * 0.85, height,
+                        Math.sin(angle) * 0.85), 1, 0, 0, 0, 0, dust);
+            }
+            if (frame % 6 == 0) {
+                world.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.2, 0), 2, 0.3, 0.2, 0.3, 0.01);
+            }
+        });
+    }
+
+    /** The burst when a prize is revealed, at the crate or, for /crate, at the player. */
+    private void celebrate(Player player, Crate crate, Block block) {
+        Location at = block != null ? block.getLocation().add(0.5, 1.2, 0.5)
+                : player.getLocation().add(0, 1.2, 0);
+        World world = at.getWorld();
+        world.spawnParticle(Particle.DUST, at, 60, 0.6, 0.5, 0.6, 0, new Particle.DustOptions(color(crate.id()), 1.5f));
+        world.spawnParticle(Particle.FIREWORK, at, 40, 0.1, 0.1, 0.1, 0.15);
+        world.spawnParticle(Particle.TOTEM_OF_UNDYING, at, 30, 0.3, 0.3, 0.3, 0.25);
+        world.playSound(Sound.sound(Key.key("minecraft:entity.firework_rocket.blast"), Sound.Source.BLOCK, 1f, 1f),
+                at.getX(), at.getY(), at.getZ());
+    }
+
     // Menus
 
     private void openList(Player player) {
@@ -201,15 +266,23 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
             for (Crate crate : crates.values()) {
                 button(slot++, Items.icon(crate.icon(), crate.displayName(),
                         "<gray>Your keys: <white>" + Formats.number(keys.getOrDefault(crate.id(), 0L)),
-                        "<yellow>Left-click <gray>to see rewards",
-                        "<yellow>Right-click <gray>to open"), click -> {
-                            if (click.isLeftClick()) {
-                                openPreview(player, crate);
-                            } else if (click.isRightClick()) {
-                                open(player, crate, null);
-                            }
-                        });
+                        "<yellow>Click <gray>for rewards and opening"),
+                        click -> plugin.menus().open(player,
+                                new ChoiceMenu(player, crate, keys.getOrDefault(crate.id(), 0L))));
             }
+        }
+    }
+
+    private final class ChoiceMenu extends Menu {
+
+        ChoiceMenu(Player player, Crate crate, long keys) {
+            super(3, Text.mm(crate.displayName()));
+            button(11, Items.icon(Material.BOOK, "<yellow>See rewards"), click -> openPreview(player, crate));
+            button(13, Items.icon(crate.icon(), crate.displayName(),
+                    "<gray>Your keys: <white>" + Formats.number(keys)), null);
+            button(15, Items.icon(Material.TRIPWIRE_HOOK, "<green>Open with 1 key"),
+                    click -> open(player, crate, null));
+            button(22, Items.icon(Material.ARROW, "<gray>Back"), click -> openList(player));
         }
     }
 
@@ -353,6 +426,7 @@ public final class CrateFeature extends BaseCommand implements Module, Listener 
                 Messages.send(player, "<gray>You won <reward> <gray>from the <crate><gray>!",
                         Placeholder.component("reward", name),
                         Placeholder.component("crate", Items.line(crate.displayName())));
+                celebrate(player, crate, block);
                 player.playSound(Sound.sound(Key.key("minecraft:entity.player.levelup"),
                         Sound.Source.MASTER, 1f, 1f));
                 plugin.social().announcePurchase(player, Text.mm("<gray><name> won <reward> <gray>from a crate.",

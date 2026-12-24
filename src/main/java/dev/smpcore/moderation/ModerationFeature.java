@@ -1,5 +1,6 @@
 package dev.smpcore.moderation;
 
+import dev.smpcore.menu.ConfirmMenu;
 import dev.smpcore.Module;
 import dev.smpcore.SMPCorePlugin;
 import dev.smpcore.command.BaseCommand;
@@ -306,10 +307,9 @@ public final class ModerationFeature extends BaseCommand implements Module, List
         }
 
         private void ban(Player staff, KnownPlayer target, int slot, Material icon, String label, Duration length) {
-            button(slot, Items.icon(icon, label, "<gray>Shift-click to confirm"), click -> {
-                if (!click.isShiftClick()) {
-                    return;
-                }
+            button(slot, Items.icon(icon, label, "<gray>Asks you to confirm"), click ->
+                    plugin.menus().open(staff, new ConfirmMenu("<dark_red>Ban " + target.name() + "?",
+                            Items.icon(icon, label), "<red><bold>Ban", () -> {
                 staff.closeInventory();
                 Bukkit.getBanList(BanListType.PROFILE).addBan(Bukkit.createProfile(target.uuid(), target.name()),
                         "Cheating or rule breaking", length, staff.getName());
@@ -318,7 +318,7 @@ public final class ModerationFeature extends BaseCommand implements Module, List
                     online.kick(Text.mm("<red>You have been banned."));
                 }
                 Messages.send(staff, "<green>Banned <name>.", Messages.value("name", target.name()));
-            });
+            }, () -> inspect(staff, target))));
         }
     }
 

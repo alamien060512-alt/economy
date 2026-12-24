@@ -1,5 +1,6 @@
 package dev.smpcore.market;
 
+import dev.smpcore.menu.ConfirmMenu;
 import dev.smpcore.Module;
 import dev.smpcore.SMPCorePlugin;
 import dev.smpcore.command.BaseCommand;
@@ -15,7 +16,6 @@ import dev.smpcore.util.Text;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
@@ -183,13 +183,20 @@ public final class OrderFeature extends BaseCommand implements Module {
                         Items.line("<gray>Buyer: <white>" + order.buyerName()),
                         Items.line("<gray>Wanted: <white>" + Formats.number(order.remaining())),
                         Items.line("<gray>Pays: <green>" + Formats.money(order.priceCents()) + " <gray>each"),
-                        Items.line(own ? "<red>Shift-click <gray>to cancel and refund"
+                        Items.line(own ? "<red>Click <gray>to cancel and refund"
                                 : "<yellow>Click <gray>to deliver"))),
                         click -> {
                             if (!own) {
                                 plugin.menus().open(player, new DeliverMenu(player, order, page, filter));
-                            } else if (click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT) {
-                                cancel(player, order, page, filter);
+                            } else {
+                                plugin.menus().open(player, new ConfirmMenu("<dark_red>Cancel this order?",
+                                        Items.icon(order.material(), "<white>" + Items.displayName(order.material()),
+                                                "<gray>Refunds " + Formats.money(
+                                                        order.remaining() * order.priceCents())),
+                                        "<red><bold>Cancel order", () -> {
+                                    player.closeInventory();
+                                    cancel(player, order, page, filter);
+                                }, () -> browse(player, page, filter)));
                             }
                         });
             }
